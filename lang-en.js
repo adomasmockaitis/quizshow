@@ -1,7 +1,7 @@
 'use strict';
 I18N.en = {
   'app.title': 'Quiz Show',
-  'ui.mute': 'Sound on/off', 'ui.fullscreen': 'Fullscreen', 'ui.settings': 'Settings',
+  'ui.mute': 'Sound on/off', 'ui.fullscreen': 'Fullscreen', 'ui.settings': 'Settings', 'ui.guide': 'How to play', 'g.title': '❓ How to play', 'g.close': '✔ Got it', 'setup.guide': '❓ How to play',
   'ui.music': 'Background music', 'ui.musicVol': 'Music volume',
   'd.cancel': 'Cancel', 'd.ok': 'OK',
 

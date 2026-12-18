@@ -1,7 +1,7 @@
 'use strict';
 I18N.lt = {
   'app.title': 'Viktorina',
-  'ui.mute': 'Garsas įj./išj.', 'ui.fullscreen': 'Visas ekranas', 'ui.settings': 'Nustatymai',
+  'ui.mute': 'Garsas įj./išj.', 'ui.fullscreen': 'Visas ekranas', 'ui.settings': 'Nustatymai', 'ui.guide': 'Instrukcija', 'g.title': '❓ Instrukcija', 'g.close': '✔ Supratau', 'setup.guide': '❓ Instrukcija',
   'ui.music': 'Foninė muzika', 'ui.musicVol': 'Muzikos garsumas',
   'd.cancel': 'Atšaukti', 'd.ok': 'Gerai',
 

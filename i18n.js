@@ -12,7 +12,7 @@ const LANGS = [
 const I18N = {};
 I18N.de = {
   'app.title': 'Quizshow',
-  'ui.mute': 'Ton an/aus', 'ui.fullscreen': 'Vollbild', 'ui.settings': 'Einstellungen',
+  'ui.mute': 'Ton an/aus', 'ui.fullscreen': 'Vollbild', 'ui.settings': 'Einstellungen', 'ui.guide': 'Anleitung', 'g.title': '❓ Anleitung', 'g.close': '✔ Verstanden', 'setup.guide': '❓ Anleitung',
   'ui.music': 'Hintergrundmusik', 'ui.musicVol': 'Lautstärke der Musik',
   'd.cancel': 'Abbrechen', 'd.ok': 'OK',
 

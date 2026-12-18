@@ -429,3 +429,17 @@ main{flex:1;min-height:0;position:relative}
 .fw-ans{font-weight:700;color:#fff}
 .fw-res{font-family:'Bungee';font-size:1.5rem;color:var(--gold2)}
 .btn[disabled]{opacity:.45;pointer-events:none}
+
+/* ---------- Anleitung ---------- */
+.guide-box{width:min(860px,95vw);height:min(88vh,900px);padding:22px 24px;display:flex;flex-direction:column;gap:12px;animation:popAns .35s cubic-bezier(.2,1.6,.4,1)}
+.guide-box h2{font-family:'Bungee';font-weight:400;color:var(--gold2);text-align:center;font-size:1.6rem}
+.guide-nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.guide-nav button{padding:.35em .8em;border-radius:999px;background:rgba(var(--p-main-rgb),.25);border:1px solid rgba(var(--p-bright-rgb),.5);color:var(--text);font-weight:600;font-size:.85rem;transition:background .2s}
+.guide-nav button:hover{background:rgba(var(--gold-rgb),.25)}
+.guide-body{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-right:6px;scroll-behavior:smooth}
+.guide-sec{padding:14px 18px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07);line-height:1.55;scroll-margin-top:4px}
+.guide-sec h3{color:var(--gold2);font-size:1.1rem;margin-bottom:6px}
+.guide-sec ol,.guide-sec ul{padding-left:1.3em;display:flex;flex-direction:column;gap:5px}
+.guide-sec p{margin-top:8px;color:var(--muted)}
+.guide-sec b{color:#fff}
+#guide-close{align-self:center}

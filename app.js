@@ -888,6 +888,19 @@ $('#set-music-vol').oninput = e => Music.setVol(+e.target.value);
 $('#set-sfx-vol').oninput = e => { S.sfxVol = +e.target.value; saveS(); };
 $('#set-sfx-vol').onchange = () => SFX.correct();
 $('#btn-settings').onclick = () => { renderSettings(); $('#settings').hidden = false; SFX.pop(); };
+function renderGuide() {
+  const G = GUIDE[LANG] || GUIDE.de;
+  $('#guide-nav').innerHTML = G.map((s, i) => `<button data-g="${i}">${s[0]} ${esc(s[1])}</button>`).join('');
+  $('#guide-body').innerHTML = G.map((s, i) => `<section class="guide-sec" id="g-${i}"><h3>${s[0]} ${esc(s[1])}</h3>${s[2]}</section>`).join('');
+}
+function showGuide() { renderGuide(); $('#guide').hidden = false; $('#guide-body').scrollTop = 0; SFX.pop(); }
+$('#btn-guide').onclick = showGuide;
+$('#btn-guide2').onclick = showGuide;
+$('#guide-close').onclick = () => { $('#guide').hidden = true; SFX.pop(); };
+$('#guide').addEventListener('click', e => {
+  if (e.target.id === 'guide') { $('#guide').hidden = true; return; }
+  const b = e.target.closest('[data-g]'); if (b) $('#g-' + b.dataset.g).scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 $('#set-close').onclick = () => { $('#settings').hidden = true; SFX.pop(); };
 $('#settings').addEventListener('click', e => { if (e.target.id === 'settings') $('#settings').hidden = true; });
 
@@ -924,7 +937,7 @@ async function openRoom(code) {
   });
   sync(true);
 }
-const phoneURL = () => new URL('handy.html?r=' + Room.code, location.href.split('?')[0]).toString();
+const phoneURL = () => new URL('play/?r=' + Room.code, location.href.split('?')[0]).toString();
 function renderPhones() {
   $('#ph-code').textContent = Room.code || '…';
   const url = Room.code ? phoneURL() : '';
