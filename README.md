@@ -1,8 +1,19 @@
-# Quizduell ⚡
+# Quizshow ⚡
 
-Kleine Quizshow für den Familienabend (Kategorien × 100–500 Punkte, Teams, Klauen per Buzzer, Siegerbildschirm mit Feuerwerk).
+Quizshow für Spieleabende: Kategorien × 100–500 Punkte, Teams mit Emojis, Klauen per Buzzer, Farbrätsel, Siegerbildschirm mit Feuerwerk.
 
-Einfach `index.html` öffnen oder die GitHub-Pages-Seite nutzen. Eigene Fragen und Bilder werden nur im eigenen Browser gespeichert; über **Export/Import** lassen sie sich sichern oder auf ein anderes Gerät bringen.
+Einfach die GitHub-Pages-Seite öffnen. Eigene Fragen und Bilder werden nur im eigenen Browser gespeichert; über **Export/Import** lassen sie sich sichern oder auf ein anderes Gerät bringen.
+
+## Funktionen
+
+- **Sprachen:** Deutsch, Englisch, Litauisch (Oberfläche und Beispielfragen)
+- **Einstellungen (⚙️):** Musik, Lautstärken, Design-Themen mit Vorschau, Spielregeln
+- **Zuschaltbare Regeln:** Antwort-Timer, Joker-Felder (doppelte Punkte), Finalrunde mit Einsatz
+- **Handy-Steuerung (📱):** Teams scannen einen QR-Code und spielen mit dem eigenen Handy: Feld wählen, buzzern, Farbe einstellen, Einsatz und Antwort im Finale. Die Seite dafür ist `handy.html`.
+
+## Handy-Steuerung einrichten
+
+Damit Handys sich über das Internet verbinden, braucht es eine Firebase Realtime Database. Die Zugangsdaten kommen in `firebase-config.js`. Ohne sie läuft ein Testmodus, der nur zwischen Tabs im selben Browser funktioniert.
 
 ## Updates veröffentlichen
 
@@ -12,4 +23,4 @@ GitHub Pages lässt Browser die Dateien 10 Minuten zwischenspeichern. Damit trot
 bash tools/bump-version.sh
 ```
 
-Das setzt eine neue Versionsnummer in `index.html` und `version.json`. Die Seite prüft beim Öffnen `version.json` und lädt sich selbst neu, wenn es eine neuere Version gibt (nie mitten in einer Frage).
+Das setzt eine neue Versionsnummer in `index.html`, `handy.html` und `version.json`. Die Seite prüft beim Öffnen `version.json` und lädt sich selbst neu, wenn es eine neuere Version gibt (nie mitten in einer Frage).

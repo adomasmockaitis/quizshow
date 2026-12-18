@@ -32,13 +32,14 @@ const EX_SVG = {
 <ellipse cx="170" cy="85" rx="16" ry="28" fill="#a57cf0"/><path d="M200 226 Q185 255 205 300" stroke="#555" stroke-width="3" fill="none"/></svg>`,
 };
 function colorExamples() {
-  const mk = (key, q, target) => ({ q, a: '', img: svgURL(EX_SVG[key]), target, tol: 45 });
+  const Q = (EXAMPLES[LANG] || EXAMPLES.de).color;
+  const mk = (key, i, target) => ({ q: Q[i], a: '', img: svgURL(EX_SVG[key]), target, tol: 45 });
   return [
-    mk('smiley', 'Welche Farbe hat das Gesicht?', [255, 204, 0]),
-    mk('frog', 'Welche Farbe hat der Frosch?', [63, 174, 73]),
-    mk('duck', 'Welche Farbe hat der Schnabel?', [255, 90, 31]),
-    mk('heart', 'Welche Farbe hat das Herz-Logo?', [225, 29, 72]),
-    mk('balloon', 'Welche Farbe hat der Ballon?', [123, 63, 228]),
+    mk('smiley', 0, [255, 204, 0]),
+    mk('frog', 1, [63, 174, 73]),
+    mk('duck', 2, [255, 90, 31]),
+    mk('heart', 3, [225, 29, 72]),
+    mk('balloon', 4, [123, 63, 228]),
   ];
 }
 
@@ -151,14 +152,14 @@ async function guessMainColor(src) {
    EDITOR-TEIL (wird aus renderEditor in app.js benutzt)
    ============================================================ */
 function colorEditorHTML(ci, qi, Q) {
-  if (!Q.img) return `<div class="ed-color-hint">Bild hochladen, dann darin auf die Farbe tippen, die erraten werden soll.</div>`;
+  if (!Q.img) return `<div class="ed-color-hint">${t('ce.hintUpload')}</div>`;
   return `<div class="ed-color">
-      <figure><figcaption>Original – auf die Farbe tippen</figcaption><canvas data-cpick="${ci},${qi}"></canvas></figure>
-      <figure><figcaption>So sehen es die Spieler</figcaption><canvas data-cprev="${ci},${qi}"></canvas></figure>
+      <figure><figcaption>${t('ce.pick')}</figcaption><canvas data-cpick="${ci},${qi}"></canvas></figure>
+      <figure><figcaption>${t('ce.preview')}</figcaption><canvas data-cprev="${ci},${qi}"></canvas></figure>
       <div class="ed-color-row">
         <span class="ce-swatch" data-cswatch="${ci},${qi}" style="background:${rgbCss(Q.target)}"></span>
         <span class="ce-hex" data-chex="${ci},${qi}">${hex(Q.target)}</span>
-        <label class="ce-tol">Toleranz <input type="range" min="5" max="120" value="${Q.tol}" data-c="${ci}" data-q="${qi}" data-f="tol"></label>
+        <label class="ce-tol">${t('ce.tol')} <input type="range" min="5" max="120" value="${Q.tol}" data-c="${ci}" data-q="${qi}" data-f="tol"></label>
       </div>
     </div>`;
 }
@@ -171,7 +172,7 @@ async function drawColorEditor(ci, qi) {
     paint(p, Q, null, o); paint(p, Q, PUZZLE_GREY, pv);
     document.querySelector(`[data-cswatch="${k}"]`).style.background = rgbCss(Q.target);
     document.querySelector(`[data-chex="${k}"]`).textContent = hex(Q.target);
-  } catch { o.closest('.ed-color').innerHTML = '<p class="hint">Bild konnte nicht geladen werden.</p>'; }
+  } catch { o.closest('.ed-color').innerHTML = `<p class="hint">${t('ce.loadFail')}</p>`; }
 }
 function drawColorEditors() {
   document.querySelectorAll('[data-cpick]').forEach(cv => { const [ci, qi] = cv.dataset.cpick.split(',').map(Number); drawColorEditor(ci, qi); });
@@ -188,40 +189,59 @@ async function pickColorAt(e) {
 
 /* ============================================================
    FARB-FRAGE IM SPIEL (wird aus renderQ in app.js benutzt)
-   cur.phase: 'color' (Teams tippen nacheinander) → 'done' (Auflösung)
+   cur.phase: 'color' (Teams stellen ein) → 'done' (Auflösung)
+   Teams mit Handy stellen gleichzeitig und geheim auf dem Handy ein.
+   Am Fernseher kommt der Reihe nach das nächste Team dran, das noch nichts abgegeben hat.
    ============================================================ */
-let cgHSL = { h: 0, s: 0, l: 55 }, cgColor = PUZZLE_GREY, cgRaf = 0;
+let cgHSL = { h: 0, s: 0, l: 55 }, cgColor = PUZZLE_GREY, cgRaf = 0, cgFor = null;
+const cgPending = cur => cur.order.filter(ti => !(ti in cur.guesses) && !cur.skipped.includes(ti));
 function renderColorQ(cur, cat, Q) {
   const box = byId('q-color'), act = byId('q-actions'), who = byId('q-who');
   if (!cur.order) {
     const n = game.teams.length;
     cur.order = Array.from({ length: n }, (_, k) => (cur.picker + k) % n);
-    cur.cturn = 0; cur.guesses = {}; cur.phase = 'color';
+    cur.guesses = {}; cur.skipped = []; cur.phase = 'color';
   }
   if (cur.phase === 'color') {
-    const ti = cur.order[cur.cturn];
-    cgHSL = { h: Math.floor(Math.random() * 360), s: 0, l: 55 };
-    who.innerHTML = `🎨 ${teamSpan(ti)} ist dran <small class="cg-count">(${cur.cturn + 1}/${cur.order.length})</small>`;
+    sendPuzzle(Q);
+    const pend = cgPending(cur);
+    if (!pend.length) { finishColorQ(cur, Q); saveGame(); renderQ(); return; }
+    const ti = pend[0];
+    if (cgFor !== ti) { cgHSL = { h: Math.floor(Math.random() * 360), s: 0, l: 55 }; cgFor = ti; }
+    who.innerHTML = teamHasPhone(ti)
+      ? `${t('cg.onPhone', { team: teamSpan(ti) })} <small class="cg-count">${t('cg.orHere')}</small>`
+      : t('cg.turn', { team: teamSpan(ti) });
     box.innerHTML = `
       <div class="qc-main">
         <div class="qc-stage"><canvas id="cg-canvas"></canvas></div>
         <div class="qc-panel">
           <div class="cg-swatch" id="cg-swatch"></div>
-          <label class="cg-slider">Farbton<input type="range" id="cg-h" min="0" max="360" value="${cgHSL.h}"></label>
-          <label class="cg-slider">Sättigung<input type="range" id="cg-s" min="0" max="100" value="${cgHSL.s}"></label>
-          <label class="cg-slider">Helligkeit<input type="range" id="cg-l" min="0" max="100" value="${cgHSL.l}"></label>
-          <button class="btn gold big" data-ca="lock">✔ Farbe festlegen</button>
-          <div class="cg-progress">${cur.order.map((t, k) => `<span class="${k < cur.cturn ? 'done' : k === cur.cturn ? 'now' : ''}" style="--tc:${TEAM_COLORS[t]}">${k < cur.cturn ? (cur.guesses[t] ? '✓' : '–') : k === cur.cturn ? '🎨' : '⏳'} ${esc(game.teams[t].name)}</span>`).join('')}</div>
-          <button class="btn link" data-ca="skip">Team auslassen</button>
+          <label class="cg-slider">${t('cg.hue')}<input type="range" id="cg-h" min="0" max="360" value="${cgHSL.h}"></label>
+          <label class="cg-slider">${t('cg.sat')}<input type="range" id="cg-s" min="0" max="100" value="${cgHSL.s}"></label>
+          <label class="cg-slider">${t('cg.light')}<input type="range" id="cg-l" min="0" max="100" value="${cgHSL.l}"></label>
+          <button class="btn gold big" data-ca="lock">${t('cg.lock')}</button>
+          <div class="cg-progress" id="cg-progress"></div>
+          <button class="btn link" data-ca="skip">${t('cg.skip')}</button>
         </div>
       </div>`;
-    act.innerHTML = cur.cturn === 0 ? `<button class="btn link" data-a="cancel">Abbrechen (versehentlich geöffnet)</button>` : '';
+    renderColorProgress(cur);
+    act.innerHTML = !Object.keys(cur.guesses).length && !cur.skipped.length ? `<button class="btn link" data-a="cancel">${t('q.cancel')}</button>` : '';
     updateGuess(Q);
   } else {
+    cgFor = null;
     who.innerHTML = cur.msg || '';
     renderColorReveal(cur, Q);
-    act.innerHTML = `<button class="btn gold" data-a="next">Weiter ➜</button>`;
+    act.innerHTML = `<button class="btn gold" data-a="next">${t('q.next')}</button>`;
   }
+}
+function renderColorProgress(cur) {
+  const el = byId('cg-progress'); if (!el) return;
+  const now = cgPending(cur)[0];
+  el.innerHTML = cur.order.map(ti => {
+    const st = ti in cur.guesses ? '✓' : cur.skipped.includes(ti) ? '–' : ti === now ? '🎨' : teamHasPhone(ti) ? '📱' : '⏳';
+    const cls = ti in cur.guesses || cur.skipped.includes(ti) ? 'done' : ti === now ? 'now' : '';
+    return `<span class="${cls}" style="--tc:${TEAM_COLORS[ti]}">${st} ${game.teams[ti].emoji || ''} ${esc(game.teams[ti].name)}</span>`;
+  }).join('');
 }
 async function updateGuess(Q) {
   cgColor = hsl2rgb(cgHSL.h, cgHSL.s, cgHSL.l);
@@ -245,35 +265,77 @@ function colorClick(e) {
   const b = e.target.closest('[data-ca]'); if (!b) return false;
   const cur = game.cur, Q = config.categories[cur.c].questions[cur.q];
   if (cur.phase !== 'color') return true;
-  const ti = cur.order[cur.cturn];
+  const ti = cgPending(cur)[0];
+  if (ti == null) return true;
   if (b.dataset.ca === 'lock') cur.guesses[ti] = cgColor.map(Math.round);
-  cur.cturn++;
+  else cur.skipped.push(ti);
   SFX.pop();
-  if (cur.cturn >= cur.order.length) finishColorQ(cur, Q);
-  else announce('Jetzt dran', game.teams[cur.order[cur.cturn]].name, 1100);
+  const next = cgPending(cur)[0];
+  if (next == null) finishColorQ(cur, Q);
+  else announce(t('b.turnNow'), (game.teams[next].emoji || '') + ' ' + game.teams[next].name, 1100);
   saveGame(); renderQ();
   return true;
 }
+/* Ein Handy hat seine Farbe geschickt */
+function colorPhoneGuess(ti, rgb) {
+  const cur = game?.cur;
+  if (!cur || cur.phase !== 'color' || !cur.order || ti in cur.guesses || cur.skipped.includes(ti)) return;
+  if (!Array.isArray(rgb) || rgb.length !== 3) return;
+  const Q = config.categories[cur.c].questions[cur.q];
+  const wasNow = cgPending(cur)[0];
+  cur.guesses[ti] = rgb.map(v => Math.max(0, Math.min(255, Math.round(+v || 0))));
+  SFX.pop();
+  if (!cgPending(cur).length) { finishColorQ(cur, Q); saveGame(); renderQ(); return; }
+  saveGame();
+  if (wasNow === ti) renderQ(); else renderColorProgress(cur);
+}
 function finishColorQ(cur, Q) {
+  const pts = ptsOf(cur.c, cur.q);
   const res = Object.entries(cur.guesses).map(([ti, c]) => ({ ti: +ti, c, acc: accuracy(c, Q.target), dE: deltaE(c, Q.target) })).sort((a, b) => a.dE - b.dE);
   const winners = res.length ? res.filter(r => r.dE - res[0].dE < .5).map(r => r.ti) : [];
   cur.res = res; cur.winners = winners; cur.phase = 'done';
-  winners.forEach(ti => changeScore(ti, Q.points));
+  winners.forEach(ti => changeScore(ti, pts));
   cur.msg = winners.length
-    ? `🏆 ${winners.map(teamSpan).join(' & ')} ${winners.length > 1 ? 'sind' : 'ist'} am nächsten dran: +${Q.points}`
-    : 'Kein Team hat getippt.';
+    ? t(winners.length > 1 ? 'cg.closestN' : 'cg.closest1', { teams: winners.map(teamSpan).join(' & '), pts })
+    : t('cg.nobody');
+  if (Room.link) Room.link.setMedia('puzzle', null);
+  puzzleSent = null;
   SFX.drumroll();
   setTimeout(() => { SFX.correct(); if (winners.length) SFX.applause(); }, 1500);
 }
 async function renderColorReveal(cur, Q) {
   const box = byId('q-color'), p = await prep(Q);
   box.innerHTML = `<div class="cg-cards">
-      <figure class="cg-card original"><canvas></canvas><figcaption><b>ORIGINAL</b><span class="cg-chip" style="background:${rgbCss(Q.target)}"></span>${hex(Q.target)}</figcaption></figure>
+      <figure class="cg-card original"><canvas></canvas><figcaption><b>${t('cg.original')}</b><span class="cg-chip" style="background:${rgbCss(Q.target)}"></span>${hex(Q.target)}</figcaption></figure>
       ${cur.res.map((r, k) => `<figure class="cg-card${cur.winners.includes(r.ti) ? ' win' : ''}" style="--tc:${TEAM_COLORS[r.ti]};--rd:${.4 + k * .25}s">
         ${cur.winners.includes(r.ti) ? '<div class="cg-crown">👑</div>' : ''}
         <canvas data-ti="${r.ti}"></canvas>
-        <figcaption><b style="color:var(--tc)">${esc(game.teams[r.ti].name)}</b><span class="cg-chip" style="background:${rgbCss(r.c)}"></span><span class="cg-acc">${r.acc} %</span></figcaption></figure>`).join('')}
+        <figcaption><b style="color:var(--tc)">${game.teams[r.ti].emoji || ''} ${esc(game.teams[r.ti].name)}</b><span class="cg-chip" style="background:${rgbCss(r.c)}"></span><span class="cg-acc">${r.acc} %</span></figcaption></figure>`).join('')}
     </div>`;
   paint(p, Q, null, box.querySelector('.original canvas'));
   box.querySelectorAll('canvas[data-ti]').forEach(cv => paint(p, Q, cur.guesses[cv.dataset.ti], cv));
+}
+
+/* Rätselbild für die Handys: graues Bild + Maske (Zielfarbe wird nie verschickt) */
+async function puzzleForPhones(Q) {
+  const p = await prep(Q), s = Math.min(1, 560 / Math.max(p.w, p.h));
+  const w = Math.round(p.w * s), h = Math.round(p.h * s);
+  const big = document.createElement('canvas'); paint(p, Q, PUZZLE_GREY, big);
+  const pc = document.createElement('canvas'); pc.width = w; pc.height = h;
+  pc.getContext('2d').drawImage(big, 0, 0, w, h);
+  const mb = document.createElement('canvas'); mb.width = p.w; mb.height = p.h;
+  const md = new ImageData(p.w, p.h);
+  for (let j = 0; j < p.mask.length; j++) { const k = j * 4; md.data[k] = md.data[k + 1] = md.data[k + 2] = 255; md.data[k + 3] = Math.round(p.mask[j] * 255); }
+  mb.getContext('2d').putImageData(md, 0, 0);
+  const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
+  mc.getContext('2d').drawImage(mb, 0, 0, w, h);
+  return { img: pc.toDataURL('image/jpeg', .88), mask: mc.toDataURL('image/png'), grey: PUZZLE_GREY };
+}
+let puzzleSent = null;
+async function sendPuzzle(Q) {
+  if (!Room.link) return;
+  const k = Q.img.length + '|' + Q.target + '|' + Q.tol + '|' + Q.img.slice(-40);
+  if (puzzleSent === k) return;
+  puzzleSent = k;
+  try { Room.link.setMedia('puzzle', await puzzleForPhones(Q)); } catch { puzzleSent = null; }
 }

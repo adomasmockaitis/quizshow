@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quizduell – Familienabend</title>
+<title>Quizshow</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<script>window.APP_VERSION = "20261218-042735";</script>
-<link rel="stylesheet" href="style.css?v=20261218-042735">
+<script>window.APP_VERSION = "20261218-045345";</script>
+<link rel="stylesheet" href="style.css?v=20261218-045345">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 100'%3E%3Cpath d='M40 0 L6 56 H30 L16 100 L60 38 H36 L52 0 Z' fill='%23ffd400'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -21,12 +21,14 @@
 
 <!-- Ecken-Buttons -->
 <div class="corner-left">
-  <button class="icon-btn" id="btn-mute" title="Ton an/aus">🔊</button>
-  <button class="icon-btn" id="btn-fullscreen" title="Vollbild">⛶</button>
-  <div class="music-ctl" title="Hintergrundmusik">
+  <button class="icon-btn" id="btn-settings" data-i18n-title="ui.settings">⚙️</button>
+  <button class="icon-btn" id="btn-mute" data-i18n-title="ui.mute">🔊</button>
+  <button class="icon-btn" id="btn-fullscreen" data-i18n-title="ui.fullscreen">⛶</button>
+  <button class="icon-btn" id="btn-phones-corner" data-i18n-title="setup.phones">📱</button>
+  <div class="music-ctl" data-i18n-title="ui.music">
     <span>🎵</span>
-    <select id="music-sel" aria-label="Hintergrundmusik"></select>
-    <input type="range" id="music-vol" min="0" max="100" aria-label="Lautstärke der Musik">
+    <select id="music-sel" data-i18n-aria="ui.music"></select>
+    <input type="range" id="music-vol" min="0" max="100" data-i18n-aria="ui.musicVol">
   </div>
 </div>
 
@@ -42,27 +44,25 @@
     </defs>
     <path d="M40 0 L6 56 H30 L16 100 L60 38 H36 L52 0 Z" fill="url(#boltGrad)" stroke="#fff3a0" stroke-width="2" stroke-linejoin="round"/>
   </svg>
-  <span class="logo-word">DUELL</span>
+  <span class="logo-word">SHOW</span>
 </header>
 
 <main>
   <!-- SETUP -->
   <section class="screen active" id="screen-setup">
-    <div class="theme-picker" id="theme-picker" title="Farbpalette wählen">
-      <span>🎨</span><span class="tp-name" id="tp-name"></span><div class="row" id="tp-swatches" style="gap:6px"></div>
-    </div>
     <div class="panel setup">
-      <h2>Wer spielt mit?</h2>
+      <h2 data-i18n="setup.who"></h2>
       <div class="stepper">
         <button class="step-btn" id="teams-minus">−</button>
-        <div class="step-val"><span id="team-count">2</span><small>Teams</small></div>
+        <div class="step-val"><span id="team-count">2</span><small data-i18n="setup.teams"></small></div>
         <button class="step-btn" id="teams-plus">+</button>
       </div>
       <div id="team-names" class="team-names"></div>
-      <button class="btn gold big" id="btn-start">⚡ Spiel starten</button>
+      <button class="btn gold big" id="btn-start" data-i18n="setup.start"></button>
       <div class="row">
-        <button class="btn ghost" id="btn-resume" hidden>▶ Spiel fortsetzen</button>
-        <button class="btn ghost" id="btn-edit">✏️ Fragen bearbeiten</button>
+        <button class="btn ghost" id="btn-resume" hidden data-i18n="setup.resume"></button>
+        <button class="btn ghost" id="btn-edit" data-i18n="setup.edit"></button>
+        <button class="btn ghost" id="btn-phones" data-i18n="setup.phones"></button>
       </div>
       <p class="hint" id="setup-hint"></p>
     </div>
@@ -72,23 +72,23 @@
   <section class="screen" id="screen-editor">
     <div class="editor-bar panel">
       <div class="ed-group">
-        <span>Kategorien</span>
+        <span data-i18n="ed.cats"></span>
         <button class="step-btn sm" id="cat-minus">−</button><b id="cat-count">6</b><button class="step-btn sm" id="cat-plus">+</button>
       </div>
       <div class="ed-group">
-        <span>Fragen pro Kategorie</span>
+        <span data-i18n="ed.qs"></span>
         <button class="step-btn sm" id="q-minus">−</button><b id="q-count">5</b><button class="step-btn sm" id="q-plus">+</button>
       </div>
       <div class="ed-group">
-        <button class="btn ghost sm" id="btn-autopoints" title="Setzt die Punkte auf 100, 200, 300 …">Punkte 100/200/300…</button>
-        <button class="btn ghost sm" id="btn-export">⬇ Export</button>
-        <button class="btn ghost sm" id="btn-import">⬆ Import</button>
-        <button class="btn ghost sm" id="btn-reset">↺ Beispiele</button>
+        <button class="btn ghost sm" id="btn-autopoints" data-i18n="ed.autopoints" data-i18n-title="ed.autopointsTitle"></button>
+        <button class="btn ghost sm" id="btn-export" data-i18n="ed.export"></button>
+        <button class="btn ghost sm" id="btn-import" data-i18n="ed.import"></button>
+        <button class="btn ghost sm" id="btn-reset" data-i18n="ed.reset"></button>
         <input type="file" id="import-file" accept="application/json,.json" hidden>
       </div>
-      <button class="btn gold" id="btn-editor-done">✔ Fertig</button>
+      <button class="btn gold" id="btn-editor-done" data-i18n="ed.done"></button>
     </div>
-    <p class="hint center">Alles wird automatisch in diesem Browser gespeichert. Für Bilder-Fragen einfach bei der Frage ein Bild hochladen oder einen Bild-Link einfügen (der Fragetext darf dann leer sein).</p>
+    <p class="hint center" data-i18n="ed.hint"></p>
     <div id="editor" class="editor"></div>
     <input type="file" id="img-file" accept="image/*" hidden>
   </section>
@@ -96,26 +96,28 @@
   <!-- BOARD -->
   <section class="screen" id="screen-board">
     <div class="board-tools">
-      <button class="btn ghost sm" id="btn-menu">🏠 Menü</button>
-      <button class="btn ghost sm" id="btn-adjust">± Punkte korrigieren</button>
-      <button class="btn ghost sm" id="btn-skip">⏭ Team überspringen</button>
-      <button class="btn danger sm" id="btn-end">🏁 Spiel beenden</button>
+      <button class="btn ghost sm" id="btn-menu" data-i18n="b.menu"></button>
+      <button class="btn ghost sm" id="btn-adjust" data-i18n="b.adjust"></button>
+      <button class="btn ghost sm" id="btn-skip" data-i18n="b.skip"></button>
+      <button class="btn danger sm" id="btn-end" data-i18n="b.end"></button>
     </div>
     <div id="board" class="board"></div>
     <div id="scoreboard" class="scoreboard"></div>
   </section>
 </main>
 
-<!-- FRAGE -->
+<!-- FRAGE (auch Farbfrage und Finalrunde) -->
 <div class="modal" id="qmodal" hidden>
   <div class="qcard" id="qcard">
     <div class="qhead"><span id="q-cat"></span><span id="q-pts" class="qpts"></span></div>
+    <div id="q-timer" class="qtimer" hidden><i></i><b></b></div>
     <div id="q-who" class="qwho"></div>
     <div class="qbody">
       <img id="q-img" class="qimg" alt="" hidden>
       <p id="q-text" class="qtext"></p>
     </div>
     <div id="q-color" class="qcolor" hidden></div>
+    <div id="q-final" class="qfinal" hidden></div>
     <div id="q-answer" class="qanswer" hidden></div>
     <div id="q-buzzers" class="buzzers"></div>
     <div id="q-actions" class="qactions"></div>
@@ -130,13 +132,69 @@
   </div>
 </div>
 
+<!-- Emoji-Auswahl -->
+<div class="emoji-pop panel" id="emoji-pop" hidden></div>
+
+<!-- EINSTELLUNGEN -->
+<div class="modal" id="settings" hidden>
+  <div class="panel settings-box">
+    <h2 data-i18n="s.title"></h2>
+    <section class="set-sec">
+      <h3 data-i18n="s.lang"></h3>
+      <div class="seg" id="set-lang"></div>
+    </section>
+    <section class="set-sec">
+      <h3 data-i18n="s.sound"></h3>
+      <label class="set-row"><span data-i18n="s.music"></span><select id="set-music"></select></label>
+      <label class="set-row"><span data-i18n="s.musicVol"></span><input type="range" id="set-music-vol" min="0" max="100"></label>
+      <label class="set-row"><span data-i18n="s.sfxVol"></span><input type="range" id="set-sfx-vol" min="0" max="100"></label>
+    </section>
+    <section class="set-sec">
+      <h3 data-i18n="s.design"></h3>
+      <div class="theme-cards" id="theme-cards"></div>
+    </section>
+    <section class="set-sec">
+      <h3 data-i18n="s.rules"></h3>
+      <div class="set-row"><span data-i18n="s.timer"></span><div class="seg" id="set-timer"></div></div>
+      <p class="set-hint" data-i18n="s.timerHint"></p>
+      <div class="set-row"><span data-i18n="s.jokers"></span><div class="seg" id="set-jokers"></div></div>
+      <p class="set-hint" data-i18n="s.jokerHint"></p>
+      <div class="set-row"><span data-i18n="s.final"></span><div class="seg" id="set-final"></div></div>
+      <p class="set-hint" data-i18n="s.finalHint"></p>
+    </section>
+    <button class="btn gold" id="set-close" data-i18n="s.close"></button>
+  </div>
+</div>
+
+<!-- HANDYS -->
+<div class="modal" id="phones" hidden>
+  <div class="panel phones-box">
+    <h2 data-i18n="p.title"></h2>
+    <p class="set-hint" data-i18n="p.info"></p>
+    <div class="ph-main">
+      <div class="ph-qr" id="ph-qr"></div>
+      <div class="ph-side">
+        <small data-i18n="p.code"></small>
+        <div class="ph-code" id="ph-code"></div>
+        <small data-i18n="p.scan"></small>
+        <a id="ph-link" class="ph-link" target="_blank" rel="noopener"></a>
+        <button class="btn ghost sm" id="ph-new" data-i18n="p.newCode"></button>
+      </div>
+    </div>
+    <p class="set-hint warn" id="ph-local" data-i18n="p.local" hidden></p>
+    <h3 data-i18n="p.connected"></h3>
+    <div class="ph-list" id="ph-list"></div>
+    <button class="btn gold" id="ph-close" data-i18n="p.close"></button>
+  </div>
+</div>
+
 <!-- Eigener Bestätigungsdialog -->
 <div class="modal dialog" id="dialog" hidden>
   <div class="panel dialog-box">
     <p id="dialog-text"></p>
     <div class="row">
-      <button class="btn ghost" id="dialog-no">Abbrechen</button>
-      <button class="btn gold" id="dialog-yes">OK</button>
+      <button class="btn ghost" id="dialog-no" data-i18n="d.cancel"></button>
+      <button class="btn gold" id="dialog-yes" data-i18n="d.ok"></button>
     </div>
   </div>
 </div>
@@ -146,18 +204,25 @@
   <canvas id="fireworks"></canvas>
   <div class="winner-inner">
     <div class="crown">👑</div>
-    <div class="winner-label" id="winner-label">SIEGER</div>
+    <div class="winner-label" id="winner-label"></div>
     <div class="winner-name" id="winner-name"></div>
     <div class="winner-score" id="winner-score"></div>
     <ol class="ranking" id="ranking"></ol>
     <div class="row">
-      <button class="btn ghost" id="btn-back-board">↩ Zurück zum Board</button>
-      <button class="btn gold" id="btn-new">⚡ Neues Spiel</button>
+      <button class="btn ghost" id="btn-back-board" data-i18n="w.back"></button>
+      <button class="btn gold" id="btn-new" data-i18n="w.new"></button>
     </div>
   </div>
 </div>
 
-<script src="color.js?v=20261218-042735"></script>
-<script src="app.js?v=20261218-042735"></script>
+<script src="i18n.js?v=20261218-045345"></script>
+<script src="examples.js?v=20261218-045345"></script>
+<script src="lang-en.js?v=20261218-045345"></script>
+<script src="lang-lt.js?v=20261218-045345"></script>
+<script src="firebase-config.js?v=20261218-045345"></script>
+<script src="net.js?v=20261218-045345"></script>
+<script src="color.js?v=20261218-045345"></script>
+<script src="fx.js?v=20261218-045345"></script>
+<script src="app.js?v=20261218-045345"></script>
 </body>
 </html>

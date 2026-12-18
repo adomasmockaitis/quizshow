@@ -1,10 +1,12 @@
 'use strict';
 /* ============================================================
-   QUIZDUELL – Familienabend
+   QUIZSHOW – Fernseher / Host
+   Reihenfolge der Skripte: i18n, examples, lang-*, firebase-config, net, color, fx, app
    ============================================================ */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TEAM_COLORS = ['#f5c542','#c084fc','#38e1ff','#ff6fb5','#7dff7a','#ff9f43','#ff5c5c','#e5e5e5'];
+const EMOJIS = ['🦊','🐼','🦁','🐸','🐙','🦄','🐧','🐯','🐨','🐵','🦖','🐝','🦉','🐢','🐬','🦩','🍕','🌮','🚀','⚡','🔥','🌈','🎸','👑'];
 const MIN_TEAMS = 2, MAX_TEAMS = 8, MAX_CATS = 10, MAX_QS = 10;
 
 /* ---------- Beispiel-Flaggen als SVG (Bild-Kategorie ohne Internet) ---------- */
@@ -12,59 +14,22 @@ const svgURL = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
 const flagH = cs => svgURL(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180">${cs.map((c,i)=>`<rect y="${i*180/cs.length}" width="300" height="${180/cs.length+1}" fill="${c}"/>`).join('')}</svg>`);
 const flagV = cs => svgURL(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">${cs.map((c,i)=>`<rect x="${i*300/cs.length}" width="${300/cs.length+1}" height="200" fill="${c}"/>`).join('')}</svg>`);
 const flagNordic = (bg, cross) => svgURL(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" fill="${bg}"/><rect x="100" width="40" height="200" fill="${cross}"/><rect y="80" width="320" height="40" fill="${cross}"/></svg>`);
+const FLAG_IMGS = [flagH(['#000','#dd0000','#ffce00']), flagV(['#009246','#fff','#ce2b37']), flagNordic('#006aa7','#fecc00'),
+  flagV(['#000','#fdda24','#ef3340']), flagH(['#fdb913','#006a44','#c1272d'])];
 
+const ex = () => EXAMPLES[LANG] || EXAMPLES.de;
+const blankQ = i => ({ points: (i + 1) * 100, q: '', a: '', img: '' });
+const blankColorQ = () => ({ q: t('color.defaultQ'), a: '', img: '', target: [255, 0, 0], tol: 45 });
 function colorCategory(n) {
-  const ex = colorExamples();
-  return { name: 'Welche Farbe? 🎨', type: 'color', questions: Array.from({ length: n }, (_, i) => ({ ...(ex[i] || blankColorQ()), points: (i + 1) * 100 })) };
+  const cx = colorExamples();
+  return { name: t('color.catName'), type: 'color', questions: Array.from({ length: n }, (_, i) => ({ ...(cx[i] || blankColorQ()), points: (i + 1) * 100 })) };
 }
-const blankColorQ = () => ({ q: 'Welche Farbe fehlt?', a: '', img: '', target: [255, 0, 0], tol: 45 });
 function defaultConfig() {
-  const mk = (name, list) => ({ name, questions: list.map(([q, a, img], i) => ({ points: (i + 1) * 100, q, a, img: img || '' })) });
-  return { categories: [
-    mk('Allgemeinwissen', [
-      ['Wie viele Tage hat ein Schaltjahr?', '366'],
-      ['Welches ist das größte Säugetier der Welt?', 'Der Blauwal'],
-      ['Wie viele Knochen hat ein erwachsener Mensch ungefähr?', '206'],
-      ['Welches chemische Element hat das Symbol „Au“?', 'Gold'],
-      ['In welchem Jahr fiel die Berliner Mauer?', '1989'],
-    ]),
-    mk('Geografie', [
-      ['Wie heißt die Hauptstadt von Spanien?', 'Madrid'],
-      ['Welcher Fluss fließt durch Köln?', 'Der Rhein'],
-      ['Auf welchem Kontinent liegt Ägypten?', 'Afrika'],
-      ['Welches ist das flächenmäßig größte Land der Welt?', 'Russland'],
-      ['Wie heißt der höchste Berg Afrikas?', 'Kilimandscharo'],
-    ]),
-    mk('Welches Land? 🏳️', [
-      ['', 'Deutschland', flagH(['#000','#dd0000','#ffce00'])],
-      ['', 'Italien', flagV(['#009246','#fff','#ce2b37'])],
-      ['', 'Schweden', flagNordic('#006aa7','#fecc00')],
-      ['', 'Belgien', flagV(['#000','#fdda24','#ef3340'])],
-      ['', 'Litauen', flagH(['#fdb913','#006a44','#c1272d'])],
-    ]),
-    mk('Film & Musik', [
-      ['Wie heißt der Schneemann in „Die Eiskönigin“?', 'Olaf'],
-      ['Welche Band sang „Yellow Submarine“?', 'The Beatles'],
-      ['Wie heißt der Zauberschüler mit der Blitznarbe?', 'Harry Potter'],
-      ['Wer spielte Jack in „Titanic“?', 'Leonardo DiCaprio'],
-      ['Wie viele Saiten hat eine normale Gitarre?', '6'],
-    ]),
-    mk('Sport', [
-      ['Wie viele Spieler einer Fußballmannschaft stehen auf dem Feld?', '11'],
-      ['In welcher Sportart gibt es einen „Slam Dunk“?', 'Basketball'],
-      ['Wie lang ist ein Marathon?', '42,195 km'],
-      ['Alle wie viele Jahre finden Olympische Sommerspiele statt?', 'Alle 4 Jahre'],
-      ['Aus welchem Land stammt Judo?', 'Japan'],
-    ]),
-    mk('Essen & Trinken', [
-      ['Aus welcher Frucht macht man Guacamole?', 'Avocado'],
-      ['Aus welchem Land kommt die Pizza ursprünglich?', 'Italien'],
-      ['Aus welchem Gemüse wird Sauerkraut gemacht?', 'Weißkohl'],
-      ['Was ist die Hauptzutat von Hummus?', 'Kichererbsen'],
-      ['Welches ist das teuerste Gewürz der Welt?', 'Safran'],
-    ]),
-    colorCategory(5),
-  ]};
+  const E = ex(), mk = (name, list) => ({ name, questions: list.map(([q, a, img], i) => ({ points: (i + 1) * 100, q, a, img: img || '' })) });
+  const cats = E.cats.map(([n, l]) => mk(n, l));
+  cats.splice(2, 0, mk(E.flags[0], E.flags[1].map((a, i) => ['', a, FLAG_IMGS[i]])));
+  cats.push(colorCategory(5));
+  return { categories: cats, final: { ...E.final, img: '' } };
 }
 
 /* ---------- Eigener Dialog statt confirm/alert ---------- */
@@ -104,41 +69,48 @@ const Store = {
   },
   set(k, v) {
     return new Promise(res => {
-      if (!this.db) { try { localStorage.setItem('qd-' + k, JSON.stringify(v)); res(true); } catch { notify('Speicher voll – bitte kleinere oder weniger Bilder verwenden.'); res(false); } return; }
+      if (!this.db) { try { localStorage.setItem('qd-' + k, JSON.stringify(v)); res(true); } catch { notify(t('store.full')); res(false); } return; }
       const tx = this.db.transaction('kv', 'readwrite');
       tx.objectStore('kv').put(v, k);
       tx.oncomplete = () => res(true);
-      tx.onerror = () => { notify('Speichern fehlgeschlagen (Speicher voll?).'); res(false); };
+      tx.onerror = () => { notify(t('store.fail')); res(false); };
     });
   },
 };
-const saveGame = () => localStorage.setItem('qd-game', JSON.stringify(game));
+const saveGame = () => { localStorage.setItem('qd-game', JSON.stringify(game)); sync(); };
 const loadGame = () => { try { return JSON.parse(localStorage.getItem('qd-game')); } catch { return null; } };
 
-/* ---------- Sounds (alles per WebAudio erzeugt, keine Dateien) ---------- */
+/* ---------- Einstellungen ---------- */
+const S = Object.assign({ sfxVol: 80, timer: 0, jokers: 0, final: false },
+  JSON.parse(localStorage.getItem('qs-settings') || '{}'));
+const saveS = () => localStorage.setItem('qs-settings', JSON.stringify(S));
+
+/* ---------- Sounds (WebAudio-Synth + ElevenLabs-Samples) ---------- */
 const SFX = {
   ctx: null, muted: localStorage.getItem('qd-muted') === '1',
+  get gain() { return Math.pow(S.sfxVol / 100, 1.5); },
   ac() {
     if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (this.ctx.state === 'suspended') this.ctx.resume();
     return this.ctx;
   },
   tone(f, dur, type = 'sine', vol = .2, when = 0, slide) {
-    if (this.muted) return;
-    const a = this.ac(), t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t);
-    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
+    if (this.muted || !this.gain) return;
+    vol *= this.gain;
+    const a = this.ac(), t0 = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + .012); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + .05);
   },
   noise(dur, vol, freq = 800, when = 0) {
-    if (this.muted) return;
-    const a = this.ac(), t = a.currentTime + when, len = Math.floor(a.sampleRate * dur);
+    if (this.muted || !this.gain) return;
+    const a = this.ac(), t0 = a.currentTime + when, len = Math.floor(a.sampleRate * dur);
     const buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
     const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
-    s.buffer = buf; fl.type = 'lowpass'; fl.frequency.value = freq; g.gain.value = vol;
-    s.connect(fl).connect(g).connect(a.destination); s.start(t);
+    s.buffer = buf; fl.type = 'lowpass'; fl.frequency.value = freq; g.gain.value = vol * this.gain;
+    s.connect(fl).connect(g).connect(a.destination); s.start(t0);
   },
   click()   { this.tone(200, .09, 'triangle', .3, 0, 80); this.noise(.05, .15, 2000); },
   open()    { this.tone(260, .4, 'sine', .15, 0, 1000); this.tone(520, .4, 'triangle', .06, .05, 1600); },
@@ -155,10 +127,9 @@ const SFX = {
     const n = [[392, 0], [523, .15], [659, .3], [784, .45], [659, .65], [784, .8], [1047, 1.0]];
     n.forEach(([f, w], i) => { this.tone(f, i === n.length - 1 ? 1.2 : .22, 'sawtooth', .07, w); this.tone(f, i === n.length - 1 ? 1.2 : .22, 'triangle', .14, w); });
   },
+  joker()   { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, .25, 'triangle', .16, i * .07)); this.tone(2093, .6, 'sine', .08, .3); },
   start()   { this.tone(150, .6, 'sawtooth', .08, 0, 600); [523, 784, 1047].forEach((f, i) => this.tone(f, .25, 'triangle', .15, .3 + i * .08)); },
 };
-
-/* ---------- Echte Sounds (ElevenLabs), Synth-Sounds bleiben als Rückfall ---------- */
 const SAMPLES = {};
 ['correct', 'wrong', 'buzzer', 'applause', 'drumroll'].forEach(n => {
   const a = new Audio(`sounds/${n}.mp3`); a.preload = 'auto'; SAMPLES[n] = a;
@@ -167,48 +138,50 @@ function playSample(n, vol = 1) {
   if (SFX.muted) return true;
   const a = SAMPLES[n];
   if (!a || a.error) return false;
-  const c = a.cloneNode(); c.volume = vol; c.play().catch(() => {});
+  const c = a.cloneNode(); c.volume = Math.min(1, vol * SFX.gain); c.play().catch(() => {});
   return true;
 }
 
 /* ---------- Hintergrundmusik ---------- */
-const MUSIC = [
-  { id: 'off', name: 'Keine Musik' },
-  { id: 'jazz', name: '🎷 Jazz' },
-  { id: 'elevator', name: '🛗 Fahrstuhl' },
-  { id: 'rock', name: '🎸 Rock' },
-  { id: 'show', name: '📺 Quizshow' },
-];
+const MUSIC = ['off', 'jazz', 'elevator', 'rock', 'show'];
 const Music = {
   el: Object.assign(new Audio(), { loop: true, preload: 'none' }),
   id: localStorage.getItem('qd-music') || 'off',
   vol: +(localStorage.getItem('qd-music-vol') ?? 35),
-  setVol(v) { this.vol = v; localStorage.setItem('qd-music-vol', v); this.el.volume = Math.pow(v / 100, 2); },
+  setVol(v) { this.vol = v; localStorage.setItem('qd-music-vol', v); this.el.volume = Math.pow(v / 100, 2); syncMusicUI(); },
   set(id) {
-    this.id = id; localStorage.setItem('qd-music', id);
+    this.id = id; localStorage.setItem('qd-music', id); syncMusicUI();
     if (id === 'off') { this.el.pause(); return; }
     const src = `music/${id}.mp3`;
     if (!this.el.src.endsWith(src)) this.el.src = src;
     this.el.play().catch(() => {});   // klappt erst nach dem ersten Klick (Browser-Regel)
   },
 };
-Music.setVol(Music.vol);
-$('#music-sel').innerHTML = MUSIC.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
-$('#music-sel').value = Music.id;
-$('#music-vol').value = Music.vol;
+Music.el.volume = Math.pow(Music.vol / 100, 2);
+function syncMusicUI() {
+  const opts = MUSIC.map(m => `<option value="${m}">${t('m.' + m)}</option>`).join('');
+  for (const id of ['#music-sel', '#set-music']) { const s = $(id); if (!s) continue; if (s.dataset.lang !== LANG) { s.innerHTML = opts; s.dataset.lang = LANG; } s.value = Music.id; }
+  for (const id of ['#music-vol', '#set-music-vol']) { const r = $(id); if (r) r.value = Music.vol; }
+}
 $('#music-sel').onchange = e => Music.set(e.target.value);
 $('#music-vol').oninput = e => Music.setVol(+e.target.value);
 addEventListener('pointerdown', () => { if (Music.id !== 'off' && Music.el.paused) Music.set(Music.id); }, { once: true });
 
 /* ---------- Zustand ---------- */
 let config = defaultConfig();
-let game = null;            // {teams:[{name,score}], used:{}, turn, cur, finished}
-let teamNames = JSON.parse(localStorage.getItem('qd-names') || 'null') || ['Team 1', 'Team 2'];
+let game = null;            // {teams:[{name,emoji,score}], used:{}, turn, cur, finished, jokers:[], final, finalDone}
+let teamNames = JSON.parse(localStorage.getItem('qd-names') || 'null') || [t('setup.teamPh', { n: 1 }), t('setup.teamPh', { n: 2 })];
+let teamEmojis = JSON.parse(localStorage.getItem('qd-emojis') || 'null') || [];
+const emojiOf = i => teamEmojis[i] || EMOJIS[i % EMOJIS.length];
+let screen = 'screen-setup';
+const Room = { link: null, code: null, clients: {} };   // Handy-Verbindung (siehe unten)
 
 /* ---------- Screens ---------- */
 function show(id) {
+  screen = id;
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   document.body.classList.toggle('in-game', id === 'screen-board');
+  sync();
 }
 
 /* ============================================================
@@ -217,29 +190,53 @@ function show(id) {
 function renderSetup() {
   $('#team-count').textContent = teamNames.length;
   $('#team-names').innerHTML = teamNames.map((n, i) =>
-    `<label class="team-input"><span class="dot" style="background:${TEAM_COLORS[i]};color:${TEAM_COLORS[i]}"></span><input data-i="${i}" value="${esc(n)}" maxlength="24" placeholder="Team ${i + 1}"></label>`).join('');
+    `<label class="team-input" style="--tc:${TEAM_COLORS[i]}"><button type="button" class="emoji-btn" data-emoji="${i}" title="${t('setup.emoji')}">${emojiOf(i)}</button><input data-i="${i}" value="${esc(n)}" maxlength="24" placeholder="${esc(t('setup.teamPh', { n: i + 1 }))}"></label>`).join('');
   const nq = config.categories.reduce((s, c) => s + c.questions.length, 0);
-  $('#setup-hint').textContent = `${config.categories.length} Kategorien · ${nq} Fragen`;
+  $('#setup-hint').textContent = t('setup.hint', { cats: config.categories.length, qs: nq });
   const saved = loadGame();
   $('#btn-resume').hidden = !(saved && !saved.finished);
+  sync();
 }
 $('#team-names').addEventListener('input', e => {
   if (e.target.dataset.i == null) return;
   teamNames[+e.target.dataset.i] = e.target.value;
   localStorage.setItem('qd-names', JSON.stringify(teamNames));
+  sync();
 });
-$('#teams-plus').onclick = () => { if (teamNames.length < MAX_TEAMS) { teamNames.push('Team ' + (teamNames.length + 1)); SFX.pop(); renderSetup(); } };
-$('#teams-minus').onclick = () => { if (teamNames.length > MIN_TEAMS) { teamNames.pop(); SFX.pop(); renderSetup(); } };
+$('#team-names').addEventListener('click', e => {
+  const b = e.target.closest('[data-emoji]'); if (!b) return;
+  e.preventDefault();
+  const pop = $('#emoji-pop'), i = +b.dataset.emoji, r = b.getBoundingClientRect();
+  pop.innerHTML = EMOJIS.map(em => `<button data-pick="${em}" class="${em === emojiOf(i) ? 'on' : ''}">${em}</button>`).join('');
+  pop.dataset.team = i;
+  pop.style.left = Math.min(innerWidth - 290, r.left) + 'px';
+  pop.style.top = (r.bottom + 6) + 'px';
+  pop.hidden = false; SFX.pop();
+});
+$('#emoji-pop').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]'); if (!b) return;
+  const i = +$('#emoji-pop').dataset.team;
+  teamEmojis[i] = b.dataset.pick;
+  for (let k = 0; k < teamNames.length; k++) teamEmojis[k] = emojiOf(k);
+  localStorage.setItem('qd-emojis', JSON.stringify(teamEmojis));
+  if (game && game.teams[i] && !game.finished) { game.teams[i].emoji = b.dataset.pick; saveGame(); }
+  $('#emoji-pop').hidden = true; SFX.pop(); renderSetup();
+});
+addEventListener('pointerdown', e => { if (!e.target.closest('#emoji-pop,[data-emoji]')) $('#emoji-pop').hidden = true; });
+$('#teams-plus').onclick = () => { if (teamNames.length < MAX_TEAMS) { teamNames.push(t('setup.teamPh', { n: teamNames.length + 1 })); localStorage.setItem('qd-names', JSON.stringify(teamNames)); SFX.pop(); renderSetup(); } };
+$('#teams-minus').onclick = () => { if (teamNames.length > MIN_TEAMS) { teamNames.pop(); localStorage.setItem('qd-names', JSON.stringify(teamNames)); SFX.pop(); renderSetup(); } };
 $('#btn-edit').onclick = () => { renderEditor(); show('screen-editor'); };
 $('#btn-menu').onclick = () => { $('#scoreboard').classList.remove('adjusting'); renderSetup(); show('screen-setup'); };
 
 $('#btn-start').onclick = async () => {
   const saved = loadGame();
-  if (saved && !saved.finished && !await ask('Es gibt noch ein laufendes Spiel. Neues Spiel starten und das alte verwerfen?')) return;
-  if (!config.categories.length || !config.categories[0].questions.length) { notify('Es gibt keine Fragen. Bitte erst Fragen anlegen.'); return; }
-  const names = teamNames.map((n, i) => n.trim() || 'Team ' + (i + 1));
+  if (saved && !saved.finished && !await ask(t('b.running'))) return;
+  if (!config.categories.length || !config.categories[0].questions.length) { notify(t('b.noQs')); return; }
+  const names = teamNames.map((n, i) => n.trim() || t('setup.teamPh', { n: i + 1 }));
   localStorage.setItem('qd-names', JSON.stringify(teamNames));
-  game = { teams: names.map(name => ({ name, score: 0 })), used: {}, turn: 0, cur: null, finished: false };
+  const all = []; config.categories.forEach((c, ci) => c.questions.forEach((_, qi) => all.push(key(ci, qi))));
+  const jokers = all.sort(() => Math.random() - .5).slice(0, Math.min(S.jokers, all.length));
+  game = { teams: names.map((name, i) => ({ name, emoji: emojiOf(i), score: 0 })), used: {}, turn: 0, cur: null, finished: false, jokers, final: null, finalDone: false };
   saveGame();
   SFX.start();
   show('screen-board');
@@ -249,10 +246,13 @@ $('#btn-start').onclick = async () => {
 };
 $('#btn-resume').onclick = () => {
   game = loadGame();
+  game.jokers = game.jokers || [];
+  game.teams.forEach((tm, i) => tm.emoji = tm.emoji || emojiOf(i));
   show('screen-board');
   renderBoard(true);
   renderScores();
-  if (game.cur) setTimeout(() => { openModal(); renderQ(); }, 600);
+  if (game.final) setTimeout(() => { openModal(); renderFinal(); }, 600);
+  else if (game.cur) setTimeout(() => { openModal(); renderQ(); }, 600);
 };
 
 /* ============================================================
@@ -261,78 +261,100 @@ $('#btn-resume').onclick = () => {
 let saveTimer = null;
 const saveConfigSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => Store.set('config', config), 400); };
 const qCount = () => config.categories[0]?.questions.length || 0;
-const blankQ = i => ({ points: (i + 1) * 100, q: '', a: '', img: '' });
 
 function renderEditor() {
   $('#cat-count').textContent = config.categories.length;
   $('#q-count').textContent = qCount();
+  const F = config.final || (config.final = { cat: '', q: '', a: '', img: '' });
   $('#editor').innerHTML = config.categories.map((c, ci) => `
     <div class="panel ed-cat${c.type === 'color' ? ' is-color' : ''}">
-      <input data-c="${ci}" data-f="name" value="${esc(c.name)}" placeholder="Kategorie ${ci + 1}">
-      <label class="ed-type"><input type="checkbox" data-c="${ci}" data-f="type" ${c.type === 'color' ? 'checked' : ''}> 🎨 Farb-Kategorie</label>
+      <input data-c="${ci}" data-f="name" value="${esc(c.name)}" placeholder="${esc(t('ed.catPh', { n: ci + 1 }))}">
+      <label class="ed-type"><input type="checkbox" data-c="${ci}" data-f="type" ${c.type === 'color' ? 'checked' : ''}> ${t('ed.colorCat')}</label>
       ${c.questions.map((q, qi) => c.type === 'color' ? `
         <div class="ed-q">
-          <label>Punkte</label><input class="pts" type="number" step="50" data-c="${ci}" data-q="${qi}" data-f="points" value="${q.points}">
-          <label>Frage</label><input data-c="${ci}" data-q="${qi}" data-f="q" value="${esc(q.q)}" placeholder="z. B. Welche Farbe hat die Mütze?">
-          <label>Bild</label>
-          <div class="ed-img">
-            <button class="btn ghost sm" data-img-up="${ci},${qi}">📁 ${q.img ? 'Anderes Bild' : 'Bild hochladen'}</button>
-          </div>
+          <label>${t('ed.points')}</label><input class="pts" type="number" step="50" data-c="${ci}" data-q="${qi}" data-f="points" value="${q.points}">
+          <label>${t('ed.question')}</label><input data-c="${ci}" data-q="${qi}" data-f="q" value="${esc(q.q)}" placeholder="${esc(t('ed.colorQPh'))}">
+          <label>${t('ed.image')}</label>
+          <div class="ed-img"><button class="btn ghost sm" data-img-up="${ci},${qi}">${q.img ? t('ed.otherImg') : t('ed.uploadImg')}</button></div>
           ${colorEditorHTML(ci, qi, q)}
         </div>` : `
         <div class="ed-q">
-          <label>Punkte</label><input class="pts" type="number" step="50" data-c="${ci}" data-q="${qi}" data-f="points" value="${q.points}">
-          <label>Frage</label><textarea rows="2" data-c="${ci}" data-q="${qi}" data-f="q" placeholder="Fragetext (optional bei Bildfragen)">${esc(q.q)}</textarea>
-          <label>Antwort</label><input data-c="${ci}" data-q="${qi}" data-f="a" value="${esc(q.a)}" placeholder="Lösung">
-          <label>Bild</label>
+          <label>${t('ed.points')}</label><input class="pts" type="number" step="50" data-c="${ci}" data-q="${qi}" data-f="points" value="${q.points}">
+          <label>${t('ed.question')}</label><textarea rows="2" data-c="${ci}" data-q="${qi}" data-f="q" placeholder="${esc(t('ed.qPh'))}">${esc(q.q)}</textarea>
+          <label>${t('ed.answer')}</label><input data-c="${ci}" data-q="${qi}" data-f="a" value="${esc(q.a)}" placeholder="${esc(t('ed.aPh'))}">
+          <label>${t('ed.image')}</label>
           <div class="ed-img">
             ${q.img ? `<img src="${esc(q.img)}" alt="">` : ''}
-            <button class="btn ghost sm" data-img-up="${ci},${qi}">📁 Hochladen</button>
-            <button class="btn ghost sm" data-img-url="${ci},${qi}">🔗 Link</button>
+            <button class="btn ghost sm" data-img-up="${ci},${qi}">${t('ed.upload')}</button>
+            <button class="btn ghost sm" data-img-url="${ci},${qi}">${t('ed.link')}</button>
             ${q.img ? `<button class="btn danger sm" data-img-del="${ci},${qi}">✕</button>` : ''}
           </div>
         </div>`).join('')}
-    </div>`).join('');
+    </div>`).join('') + `
+    <div class="panel ed-cat ed-final">
+      <b class="ed-final-title">${t('ed.final')}</b>
+      <p class="hint">${t('ed.finalHint')}</p>
+      <div class="ed-q">
+        <label>${t('ed.finalCat')}</label><input data-final="cat" value="${esc(F.cat)}" placeholder="${esc(t('ed.finalCatPh'))}">
+        <label>${t('ed.question')}</label><textarea rows="2" data-final="q" placeholder="${esc(t('ed.qPh'))}">${esc(F.q)}</textarea>
+        <label>${t('ed.answer')}</label><input data-final="a" value="${esc(F.a)}" placeholder="${esc(t('ed.aPh'))}">
+        <label>${t('ed.image')}</label>
+        <div class="ed-img">
+          ${F.img ? `<img src="${esc(F.img)}" alt="">` : ''}
+          <button class="btn ghost sm" data-img-up="final">${t('ed.upload')}</button>
+          ${F.img ? `<button class="btn danger sm" data-img-del="final">✕</button>` : ''}
+        </div>
+      </div>
+    </div>`;
   drawColorEditors();
 }
 $('#editor').addEventListener('input', e => {
-  const t = e.target, f = t.dataset.f;
+  const el = e.target;
+  if (el.dataset.final) { config.final[el.dataset.final] = el.value; saveConfigSoon(); return; }
+  const f = el.dataset.f;
   if (!f) return;
-  const c = config.categories[+t.dataset.c];
-  if (f === 'name') c.name = t.value;
+  const c = config.categories[+el.dataset.c];
+  if (f === 'name') c.name = el.value;
   else if (f === 'type') {
-    c.type = t.checked ? 'color' : undefined;
-    if (t.checked) c.questions.forEach(q => { if (!q.target) { q.target = [255, 0, 0]; q.tol = 45; } });
+    c.type = el.checked ? 'color' : undefined;
+    if (el.checked) c.questions.forEach(q => { if (!q.target) { q.target = [255, 0, 0]; q.tol = 45; } });
     saveConfigSoon(); renderEditor(); return;
   }
-  else if (f === 'tol') { const Q = c.questions[+t.dataset.q]; Q.tol = +t.value; drawColorEditor(+t.dataset.c, +t.dataset.q); }
-  else c.questions[+t.dataset.q][f] = f === 'points' ? (parseInt(t.value, 10) || 0) : t.value;
+  else if (f === 'tol') { c.questions[+el.dataset.q].tol = +el.value; drawColorEditor(+el.dataset.c, +el.dataset.q); }
+  else c.questions[+el.dataset.q][f] = f === 'points' ? (parseInt(el.value, 10) || 0) : el.value;
   saveConfigSoon();
 });
 let imgTarget = null;
 $('#editor').addEventListener('click', e => {
   if (e.target.dataset.cpick) { pickColorAt(e); return; }
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.imgUp) { imgTarget = b.dataset.imgUp.split(',').map(Number); $('#img-file').value = ''; $('#img-file').click(); }
+  if (b.dataset.imgUp) { imgTarget = b.dataset.imgUp === 'final' ? 'final' : b.dataset.imgUp.split(',').map(Number); $('#img-file').value = ''; $('#img-file').click(); }
   if (b.dataset.imgUrl) {
-    const [ci, qi] = b.dataset.imgUrl.split(',').map(Number);
-    const url = prompt('Link zum Bild einfügen (muss mit http/https beginnen):', config.categories[ci].questions[qi].img.startsWith('http') ? config.categories[ci].questions[qi].img : '');
-    if (url && /^https?:\/\//i.test(url.trim())) { config.categories[ci].questions[qi].img = url.trim(); saveConfigSoon(); renderEditor(); }
-    else if (url) notify('Das sieht nicht wie ein Bild-Link aus.');
+    const [ci, qi] = b.dataset.imgUrl.split(',').map(Number), Q = config.categories[ci].questions[qi];
+    const url = prompt(t('ed.linkPrompt'), Q.img.startsWith('http') ? Q.img : '');
+    if (url && /^https?:\/\//i.test(url.trim())) { Q.img = url.trim(); saveConfigSoon(); renderEditor(); }
+    else if (url) notify(t('ed.badLink'));
   }
-  if (b.dataset.imgDel) { const [ci, qi] = b.dataset.imgDel.split(',').map(Number); config.categories[ci].questions[qi].img = ''; saveConfigSoon(); renderEditor(); }
+  if (b.dataset.imgDel) {
+    if (b.dataset.imgDel === 'final') config.final.img = '';
+    else { const [ci, qi] = b.dataset.imgDel.split(',').map(Number); config.categories[ci].questions[qi].img = ''; }
+    saveConfigSoon(); renderEditor();
+  }
 });
 $('#img-file').addEventListener('change', async e => {
   const file = e.target.files[0]; if (!file || !imgTarget) return;
   try {
-    const [ci, qi] = imgTarget, cat = config.categories[ci], Q = cat.questions[qi];
-    if (cat.type === 'color') {
-      Q.img = await colorImageFromFile(file);
-      Q.target = await guessMainColor(Q.img); Q.tol = Q.tol || 45;
-    } else Q.img = await shrinkImage(file);
+    if (imgTarget === 'final') config.final.img = await shrinkImage(file);
+    else {
+      const [ci, qi] = imgTarget, cat = config.categories[ci], Q = cat.questions[qi];
+      if (cat.type === 'color') {
+        Q.img = await colorImageFromFile(file);
+        Q.target = await guessMainColor(Q.img); Q.tol = Q.tol || 45;
+      } else Q.img = await shrinkImage(file);
+    }
     await Store.set('config', config);
     renderEditor();
-  } catch { notify('Das Bild konnte nicht geladen werden.'); }
+  } catch { notify(t('ed.imgFail')); }
 });
 function shrinkImage(file) {
   return new Promise((res, rej) => {
@@ -354,13 +376,13 @@ const hasContent = qs => qs.some(q => q.q || q.a || q.img);
 $('#cat-plus').onclick = () => {
   if (config.categories.length >= MAX_CATS) return;
   const n = qCount() || 5;
-  config.categories.push({ name: 'Neue Kategorie', questions: Array.from({ length: n }, (_, i) => blankQ(i)) });
+  config.categories.push({ name: t('ed.newCat'), questions: Array.from({ length: n }, (_, i) => blankQ(i)) });
   saveConfigSoon(); renderEditor();
 };
 $('#cat-minus').onclick = async () => {
   if (config.categories.length <= 1) return;
   const last = config.categories[config.categories.length - 1];
-  if (hasContent(last.questions) && !await ask(`Kategorie „${last.name}“ mit allen Fragen löschen?`)) return;
+  if (hasContent(last.questions) && !await ask(t('ed.delCat', { name: last.name }))) return;
   config.categories.pop(); saveConfigSoon(); renderEditor();
 };
 $('#q-plus').onclick = () => {
@@ -370,20 +392,20 @@ $('#q-plus').onclick = () => {
 };
 $('#q-minus').onclick = async () => {
   if (qCount() <= 1) return;
-  if (hasContent(config.categories.map(c => c.questions[c.questions.length - 1])) && !await ask('Die jeweils letzte Frage jeder Kategorie löschen?')) return;
+  if (hasContent(config.categories.map(c => c.questions[c.questions.length - 1])) && !await ask(t('ed.delQs'))) return;
   config.categories.forEach(c => c.questions.pop());
   saveConfigSoon(); renderEditor();
 };
 $('#btn-autopoints').onclick = () => { config.categories.forEach(c => c.questions.forEach((q, i) => q.points = (i + 1) * 100)); saveConfigSoon(); renderEditor(); };
 $('#btn-reset').onclick = async () => {
-  if (!await ask('Alle Fragen durch die Beispielfragen ersetzen? Deine eigenen Fragen gehen verloren (vorher am besten exportieren).')) return;
+  if (!await ask(t('ed.resetAsk'))) return;
   config = defaultConfig(); Store.set('config', config); renderEditor();
 };
 $('#btn-export').onclick = () => {
   const blob = new Blob([JSON.stringify(config, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'quizduell-fragen.json'; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  a.href = URL.createObjectURL(blob); a.download = 'quizshow-fragen.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 $('#btn-import').onclick = () => { $('#import-file').value = ''; $('#import-file').click(); };
 $('#import-file').addEventListener('change', async e => {
@@ -392,6 +414,7 @@ $('#import-file').addEventListener('change', async e => {
     const data = JSON.parse(await f.text());
     if (!Array.isArray(data.categories) || !data.categories.length) throw 0;
     const n = Math.max(...data.categories.map(c => (c.questions || []).length), 1);
+    const F = data.final || {};
     config = { categories: data.categories.map(c => ({
       name: String(c.name || ''), type: c.type === 'color' ? 'color' : undefined,
       questions: Array.from({ length: n }, (_, i) => {
@@ -400,9 +423,9 @@ $('#import-file').addEventListener('change', async e => {
         if (c.type === 'color') { o.target = Array.isArray(q.target) ? q.target.slice(0, 3).map(Number) : [255, 0, 0]; o.tol = +q.tol || 45; }
         return o;
       }),
-    })) };
+    })), final: { cat: String(F.cat || ''), q: String(F.q || ''), a: String(F.a || ''), img: String(F.img || '') } };
     await Store.set('config', config); renderEditor();
-  } catch { notify('Diese Datei ist keine gültige Quizduell-Datei.'); }
+  } catch { notify(t('ed.badFile')); }
 });
 $('#btn-editor-done').onclick = async () => { clearTimeout(saveTimer); await Store.set('config', config); renderSetup(); show('screen-setup'); };
 
@@ -410,6 +433,8 @@ $('#btn-editor-done').onclick = async () => { clearTimeout(saveTimer); await Sto
    BOARD
    ============================================================ */
 const key = (c, q) => c + '-' + q;
+const isJoker = (c, q) => !!game?.jokers?.includes(key(c, q));
+const ptsOf = (c, q) => config.categories[c].questions[q].points * (isJoker(c, q) ? 2 : 1);
 function renderBoard(pop) {
   const cats = config.categories, nq = qCount(), b = $('#board');
   b.style.gridTemplateColumns = `repeat(${cats.length}, 1fr)`;
@@ -417,8 +442,8 @@ function renderBoard(pop) {
   let html = cats.map((c, ci) => `<div class="cat-head" style="--pd:${ci * .05}s">${esc(c.name)}</div>`).join('');
   for (let qi = 0; qi < nq; qi++) {
     cats.forEach((c, ci) => {
-      const used = game.used[key(ci, qi)];
-      html += `<button class="tile${used ? ' used' : ''}" data-c="${ci}" data-q="${qi}" style="--pd:${.25 + (ci + qi) * .05}s;--d:${(ci * 0.7 + qi * 1.3) % 7}s" ${used ? 'disabled' : ''}>${c.questions[qi].points}</button>`;
+      const used = game.used[key(ci, qi)], jk = used && isJoker(ci, qi);
+      html += `<button class="tile${used ? ' used' : ''}${jk ? ' joker-used' : ''}" data-c="${ci}" data-q="${qi}" style="--pd:${.25 + (ci + qi) * .05}s;--d:${(ci * 0.7 + qi * 1.3) % 7}s" ${used ? 'disabled' : ''}>${c.questions[qi].points}</button>`;
     });
   }
   b.innerHTML = html;
@@ -426,28 +451,39 @@ function renderBoard(pop) {
   if (pop) setTimeout(() => b.classList.remove('pop'), 2000);
 }
 $('#board').addEventListener('click', e => {
-  const t = e.target.closest('.tile');
-  if (!t || t.classList.contains('used') || game.cur || rolling) return;
-  t.classList.add('pressing');
+  const tile = e.target.closest('.tile');
+  if (tile) openTile(+tile.dataset.c, +tile.dataset.q);
+});
+function openTile(c, q) {
+  const tile = document.querySelector(`.tile[data-c="${c}"][data-q="${q}"]`);
+  if (!game || !tile || tile.classList.contains('used') || game.cur || game.final || rolling) return;
+  tile.classList.add('pressing');
   SFX.click();
   setTimeout(() => {
-    t.classList.remove('pressing');
-    game.cur = { c: +t.dataset.c, q: +t.dataset.q, picker: game.turn, answering: game.turn, attempted: [], phase: 'answer', msg: '' };
+    tile.classList.remove('pressing');
+    game.cur = { c, q, picker: game.turn, answering: game.turn, attempted: [], phase: 'answer', msg: '' };
     saveGame();
-    openModal(); renderQ(); SFX.open();
+    if (isJoker(c, q)) {
+      SFX.joker();
+      announce(t('q.jokerSub'), t('q.joker'), 1600);
+      setTimeout(() => { openModal(); renderQ(); SFX.open(); }, 1500);
+    } else { openModal(); renderQ(); SFX.open(); }
   }, 280);
-});
+}
 
+/* ---------- Punktestand ---------- */
 function renderScores() {
-  $('#scoreboard').innerHTML = game.teams.map((t, i) => `
-    <div class="team-card${i === game.turn && !rolling ? ' active' : ''}" data-i="${i}" style="--tc:${TEAM_COLORS[i]}">
-      <div class="tname">${esc(t.name)}</div>
-      <div class="tscore">${t.score}</div>
-      <div class="adjust">
+  if (!game) return;
+  $('#scoreboard').innerHTML = game.teams.map((tm, i) => `
+    <div class="team-card${i === game.turn && !rolling ? ' active' : ''}" style="--tc:${TEAM_COLORS[i]}" data-i="${i}">
+      <div class="tname"><span class="temoji">${tm.emoji || emojiOf(i)}</span> ${esc(tm.name)}${teamHasPhone(i) ? ' <span class="tphone">📱</span>' : ''}</div>
+      <div class="tscore">${tm.score}</div>
+      <div class="adj">
         <button data-adj="${i}" data-v="-100">−100</button><button data-adj="${i}" data-v="-50">−50</button>
         <button data-adj="${i}" data-v="50">+50</button><button data-adj="${i}" data-v="100">+100</button>
       </div>
     </div>`).join('');
+  sync();
 }
 function changeScore(i, delta) {
   game.teams[i].score += delta;
@@ -455,7 +491,7 @@ function changeScore(i, delta) {
   renderScores();
   const card = document.querySelector(`.team-card[data-i="${i}"]`);
   if (!card) return;
-  card.classList.add('bump');
+  card.classList.remove('bump'); void card.offsetWidth; card.classList.add('bump');
   const f = document.createElement('div');
   f.className = 'float-pts ' + (delta >= 0 ? 'plus' : 'minus');
   f.textContent = (delta >= 0 ? '+' : '−') + Math.abs(delta);
@@ -471,9 +507,9 @@ $('#btn-skip').onclick = () => {
   if (rolling) return;
   game.turn = (game.turn + 1) % game.teams.length;
   saveGame(); renderScores(); SFX.pop();
-  announce('Jetzt dran', game.teams[game.turn].name, 1300);
+  announce(t('b.turnNow'), game.teams[game.turn].name, 1300);
 };
-$('#btn-end').onclick = async () => { if (await ask('Spiel wirklich beenden und den Sieger auswerten?')) showWinner(); };
+$('#btn-end').onclick = async () => { if (await ask(t('b.endAsk'))) endGame(); };
 
 /* ---------- Wer fängt an? (Zufall mit Roulette-Animation) ---------- */
 let rolling = false;
@@ -483,7 +519,7 @@ function pickStarter() {
   const n = game.teams.length, target = Math.floor(Math.random() * n);
   const steps = n * 3 + target + Math.floor(Math.random() * 2) * n; // endet auf target
   const ov = $('#overlay'), big = $('#overlay-big');
-  $('#overlay-small').textContent = 'Wer fängt an?';
+  $('#overlay-small').textContent = t('b.whoStarts');
   big.classList.remove('final');
   ov.hidden = false;
   let i = 0;
@@ -491,14 +527,14 @@ function pickStarter() {
   const step = () => {
     const idx = i % n;
     document.querySelectorAll('.team-card').forEach((c, k) => c.classList.toggle('roll', k === idx));
-    big.textContent = game.teams[idx].name;
+    big.textContent = game.teams[idx].emoji + ' ' + game.teams[idx].name;
     big.style.color = TEAM_COLORS[idx];
     SFX.tick();
     if (i >= steps) {
       game.turn = target; rolling = false; saveGame();
       setTimeout(() => {
         document.querySelectorAll('.team-card').forEach(c => c.classList.remove('roll'));
-        $('#overlay-small').textContent = '🎉 Es beginnt 🎉';
+        $('#overlay-small').textContent = t('b.starts');
         big.classList.add('final');
         SFX.fanfare();
         renderScores();
@@ -507,8 +543,7 @@ function pickStarter() {
       return;
     }
     i++;
-    const progress = i / steps;
-    setTimeout(step, 60 + Math.pow(progress, 3) * 420);
+    setTimeout(step, 60 + Math.pow(i / steps, 3) * 420);
   };
   step();
 }
@@ -524,69 +559,106 @@ function announce(small, bigText, ms = 1500) {
 $('#overlay').onclick = () => { if (!rolling) $('#overlay').hidden = true; };
 
 /* ============================================================
+   TIMER
+   ============================================================ */
+const Timer = {
+  id: 0, key: null,
+  start(sec, k) {
+    if (!sec || this.key === k) return;
+    this.stop(); this.key = k;
+    const el = $('#q-timer'), end = Date.now() + sec * 1000;
+    let lastSec = sec;
+    el.hidden = false; el.classList.remove('up');
+    const tick = () => {
+      const left = Math.max(0, end - Date.now()), s = Math.ceil(left / 1000);
+      el.querySelector('i').style.width = (left / (sec * 1000) * 100) + '%';
+      el.querySelector('b').textContent = left ? s : t('q.timeUp');
+      el.classList.toggle('hurry', s <= 5);
+      if (s !== lastSec) { lastSec = s; if (s <= 5 && s > 0) SFX.tick(); }
+      if (!left) { clearInterval(this.id); this.id = 0; el.classList.add('up'); SFX.buzzer(); }
+    };
+    tick(); this.id = setInterval(tick, 100);
+  },
+  stop() { clearInterval(this.id); this.id = 0; this.key = null; const el = $('#q-timer'); if (el) el.hidden = true; },
+};
+
+/* ============================================================
    FRAGE
    ============================================================ */
 function openModal() { $('#qmodal').hidden = false; const c = $('#qcard'); c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; }
-function closeModal() { $('#qmodal').hidden = true; }
-const teamSpan = i => `<span class="tn" style="--tc:${TEAM_COLORS[i]}">${esc(game.teams[i].name)}</span>`;
+function closeModal() { $('#qmodal').hidden = true; Timer.stop(); sync(); }
+const teamSpan = i => `<span class="tn" style="--tc:${TEAM_COLORS[i]}">${game.teams[i].emoji || ''} ${esc(game.teams[i].name)}</span>`;
 
+function resetCard() {
+  $('#q-final').hidden = true; $('#q-final').innerHTML = '';
+  $('#q-color').hidden = true;
+  $('#q-buzzers').innerHTML = ''; $('#q-actions').innerHTML = '';
+  $('#qcard').classList.remove('color-q', 'final-q');
+}
 function renderQ() {
-  const cur = game.cur, cat = config.categories[cur.c], Q = cat?.questions[cur.q];
+  const cur = game.cur, cat = config.categories[cur?.c], Q = cat?.questions[cur.q];
   if (!Q) { game.cur = null; saveGame(); closeModal(); return; }
+  resetCard();
+  const jk = isJoker(cur.c, cur.q), pts = ptsOf(cur.c, cur.q);
   $('#q-cat').textContent = cat.name;
-  $('#q-pts').textContent = Q.points + ' Punkte';
+  $('#q-pts').textContent = (jk ? '🃏 ' : '') + t('q.points', { n: pts });
+  $('#q-pts').classList.toggle('joker', jk);
   const isColor = cat.type === 'color';
   $('#qcard').classList.toggle('color-q', isColor);
   $('#q-color').hidden = !isColor;
+  $('#q-text').textContent = Q.q; $('#q-text').hidden = !Q.q;
   if (isColor) {
-    $('#q-img').hidden = true; $('#q-answer').hidden = true; $('#q-buzzers').innerHTML = '';
-    $('#q-text').textContent = Q.q; $('#q-text').hidden = !Q.q;
-    if (!Q.img) { $('#q-color').innerHTML = '<p class="hint">Für diese Frage ist noch kein Bild hinterlegt.</p>'; $('#q-who').innerHTML = ''; $('#q-actions').innerHTML = '<button class="btn link" data-a="cancel">Schließen</button>'; return; }
-    renderColorQ(cur, cat, Q); return;
+    Timer.stop();
+    $('#q-img').hidden = true; $('#q-answer').hidden = true;
+    if (!Q.img) { $('#q-color').innerHTML = `<p class="hint">${t('q.noImg')}</p>`; $('#q-who').innerHTML = ''; $('#q-actions').innerHTML = `<button class="btn link" data-a="cancel">${t('q.close')}</button>`; return; }
+    renderColorQ(cur, cat, Q); sync(); return;
   }
   $('#q-color').innerHTML = '';
   const img = $('#q-img');
   if (Q.img) { img.src = Q.img; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
-  $('#q-text').textContent = Q.q;
-  $('#q-text').hidden = !Q.q;
   const ans = $('#q-answer'), act = $('#q-actions'), buz = $('#q-buzzers'), who = $('#q-who');
-  buz.innerHTML = ''; act.innerHTML = '';
   ans.hidden = cur.phase !== 'done';
-  if (cur.phase === 'done') ans.innerHTML = `<small>LÖSUNG</small>${esc(Q.a || '–')}`;
+  if (cur.phase === 'done') ans.innerHTML = `<small>${t('q.solution')}</small>${esc(Q.a || '–')}`;
 
   if (cur.phase === 'answer') {
-    who.innerHTML = cur.attempted.length
-      ? `⚡ ${teamSpan(cur.answering)} klaut die Frage!`
-      : `${teamSpan(cur.answering)} ist dran`;
-    act.innerHTML = `<button class="btn green" data-a="right">✔ Richtig</button><button class="btn red" data-a="wrong">✘ Falsch</button>`
-      + (cur.attempted.length ? '' : `<button class="btn link" data-a="cancel">Abbrechen (versehentlich geöffnet)</button>`);
+    who.innerHTML = cur.attempted.length ? t('q.steals', { team: teamSpan(cur.answering) }) : t('q.isTurn', { team: teamSpan(cur.answering) });
+    act.innerHTML = `<button class="btn green" data-a="right">${t('q.right')}</button><button class="btn red" data-a="wrong">${t('q.wrong')}</button>`
+      + (cur.attempted.length ? '' : `<button class="btn link" data-a="cancel">${t('q.cancel')}</button>`);
+    Timer.start(S.timer, `${cur.c}-${cur.q}-${cur.answering}-${cur.attempted.length}`);
   } else if (cur.phase === 'steal') {
-    who.innerHTML = `${cur.msg}<br>Wer will klauen? Buzzer drücken!`;
+    Timer.stop();
+    who.innerHTML = `${cur.msg}<br>${t('q.whoSteal')}`;
     const left = game.teams.map((_, i) => i).filter(i => !cur.attempted.includes(i));
-    buz.innerHTML = left.map(i => `<button class="buzzer" data-buzz="${i}" style="--tc:${TEAM_COLORS[i]}"><div class="knob"></div><span>${esc(game.teams[i].name)}</span></button>`).join('');
-    act.innerHTML = `<button class="btn ghost" data-a="nobody">Niemand – Lösung zeigen</button>`;
+    buz.innerHTML = left.map(i => `<button class="buzzer" data-buzz="${i}" style="--tc:${TEAM_COLORS[i]}"><div class="knob"></div><span>${game.teams[i].emoji} ${esc(game.teams[i].name)}${teamHasPhone(i) ? ' 📱' : ''}</span></button>`).join('');
+    act.innerHTML = `<button class="btn ghost" data-a="nobody">${t('q.nobody')}</button>`;
   } else {
+    Timer.stop();
     who.innerHTML = cur.msg;
-    act.innerHTML = `<button class="btn gold" data-a="next">Weiter ➜</button>`;
+    act.innerHTML = `<button class="btn gold" data-a="next">${t('q.next')}</button>`;
   }
+  sync();
+}
+function buzz(i) {
+  const cur = game?.cur;
+  if (!cur || cur.phase !== 'steal' || cur.attempted.includes(i)) return;
+  cur.answering = i; cur.phase = 'answer';
+  SFX.buzzer(); saveGame(); renderQ();
 }
 
 $('#qcard').addEventListener('click', e => {
+  if (game?.final) { finalClick(e); return; }
   const cur = game?.cur; if (!cur) return;
   const bz = e.target.closest('[data-buzz]');
-  if (bz && cur.phase === 'steal') {
-    cur.answering = +bz.dataset.buzz; cur.phase = 'answer';
-    SFX.buzzer(); saveGame(); renderQ(); return;
-  }
+  if (bz) { buzz(+bz.dataset.buzz); return; }
   if (colorClick(e)) return;
   const b = e.target.closest('[data-a]'); if (!b) return;
-  const pts = config.categories[cur.c].questions[cur.q].points;
+  const pts = ptsOf(cur.c, cur.q);
   const card = $('#qcard');
   switch (b.dataset.a) {
     case 'right':
       if (cur.phase !== 'answer') return;
       changeScore(cur.answering, pts);
-      cur.msg = `✅ Richtig! +${pts} für ${teamSpan(cur.answering)}`;
+      cur.msg = t('q.rightMsg', { pts, team: teamSpan(cur.answering) });
       cur.phase = 'done';
       SFX.correct();
       card.classList.remove('correct'); void card.offsetWidth; card.classList.add('correct');
@@ -597,15 +669,15 @@ $('#qcard').addEventListener('click', e => {
       changeScore(cur.answering, -pen);
       cur.attempted.push(cur.answering);
       const left = game.teams.filter((_, i) => !cur.attempted.includes(i)).length;
-      cur.msg = `❌ Falsch! −${pen} für ${teamSpan(cur.answering)}`;
+      cur.msg = t('q.wrongMsg', { pts: pen, team: teamSpan(cur.answering) });
       cur.phase = left ? 'steal' : 'done';
-      if (!left) cur.msg += '<br>Keiner wusste es.';
+      if (!left) cur.msg += '<br>' + t('q.noneKnew');
       SFX.wrong();
       card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
       break;
     }
     case 'nobody':
-      cur.msg = 'Keiner wollte klauen.';
+      cur.msg = t('q.noSteal');
       cur.phase = 'done'; SFX.pop();
       break;
     case 'cancel':
@@ -625,38 +697,128 @@ function finishQuestion() {
   closeModal();
   renderBoard(false);
   renderScores();
+  if (Room.link) Room.link.setMedia('puzzle', null);
   const total = config.categories.length * qCount();
-  if (Object.keys(game.used).length >= total) { setTimeout(showWinner, 600); return; }
-  announce('Jetzt dran', game.teams[game.turn].name, 1300);
+  if (Object.keys(game.used).length >= total) { setTimeout(endGame, 600); return; }
+  announce(t('b.turnNow'), game.teams[game.turn].emoji + ' ' + game.teams[game.turn].name, 1300);
 }
 
 /* ============================================================
-   SIEGER + FEUERWERK
+   FINALRUNDE MIT EINSATZ
+   game.final = {phase:'wager'|'question'|'judge', wagers:{}, answers:{}, results:{}, open:null}
+   ============================================================ */
+const finalReady = () => S.final && config.final && (config.final.q || config.final.img);
+const maxWager = i => Math.max(0, game.teams[i].score);
+function endGame() {
+  closeModal(); $('#overlay').hidden = true;
+  if (finalReady() && !game.finalDone && !game.final) {
+    game.cur = null;
+    game.final = { phase: 'wager', wagers: {}, answers: {}, results: {}, open: null };
+    saveGame();
+    SFX.drumroll();
+    announce(t('f.category', { cat: config.final.cat || '?' }), t('f.title'), 2600);
+    setTimeout(() => { openModal(); renderFinal(); }, 2500);
+    return;
+  }
+  showWinner();
+}
+function renderFinal() {
+  const F = game.final, C = config.final, box = $('#q-final');
+  resetCard();
+  $('#qcard').classList.add('final-q');
+  box.hidden = false;
+  $('#q-cat').textContent = t('f.title');
+  $('#q-pts').textContent = C.cat || '';
+  $('#q-pts').classList.remove('joker');
+  $('#q-color').innerHTML = '';
+  const teams = game.teams.map((_, i) => i);
+  const img = $('#q-img'), showQ = F.phase !== 'wager';
+  $('#q-text').textContent = showQ ? C.q : ''; $('#q-text').hidden = !showQ || !C.q;
+  if (showQ && C.img) { img.src = C.img; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
+  $('#q-answer').hidden = F.phase !== 'judge';
+  if (F.phase === 'judge') $('#q-answer').innerHTML = `<small>${t('q.solution')}</small>${esc(C.a || '–')}`;
+  const who = $('#q-who'), act = $('#q-actions');
+
+  if (F.phase === 'wager') {
+    Timer.stop();
+    who.innerHTML = `${t('f.category', { cat: esc(C.cat || '?') })}<br><small>${t('f.wagerPhase')}</small>`;
+    box.innerHTML = `<div class="fw-list">${teams.map(i => {
+      const done = i in F.wagers, open = F.open === i;
+      return `<div class="fw-team${done ? ' done' : ''}" style="--tc:${TEAM_COLORS[i]}">
+        <div class="fw-name">${game.teams[i].emoji} ${esc(game.teams[i].name)}${teamHasPhone(i) ? ' 📱' : ''}</div>
+        ${done ? '<div class="fw-state">✔ ••••</div>'
+          : open ? `<div class="fw-input"><input type="range" min="0" max="${maxWager(i)}" step="${maxWager(i) >= 500 ? 50 : 10}" value="0" id="fw-range"><b id="fw-val">0</b><small>${t('f.max', { n: maxWager(i) })}</small>
+              <button class="btn gold sm" data-fa="set" data-t="${i}">${t('f.set')}</button></div>`
+          : `<button class="btn ghost sm" data-fa="open" data-t="${i}">${t('f.enter')}</button>`}
+      </div>`; }).join('')}</div>`;
+    const allSet = teams.every(i => i in F.wagers);
+    act.innerHTML = `<button class="btn gold" data-fa="showq" ${allSet ? '' : 'disabled'}>${t('f.showQ')}</button>`;
+  } else if (F.phase === 'question') {
+    who.innerHTML = t('f.writeDown');
+    box.innerHTML = `<div class="fw-list">${teams.map(i => `<div class="fw-team${i in F.answers ? ' done' : ''}" style="--tc:${TEAM_COLORS[i]}">
+        <div class="fw-name">${game.teams[i].emoji} ${esc(game.teams[i].name)}</div><div class="fw-state">${i in F.answers ? '✔ 📱' : (teamHasPhone(i) ? '📱 …' : '📝')}</div></div>`).join('')}</div>`;
+    act.innerHTML = `<button class="btn gold" data-fa="reveal">${t('f.reveal')}</button>`;
+    Timer.start(S.timer ? Math.max(S.timer, 30) : 0, 'final');
+  } else {
+    Timer.stop();
+    who.innerHTML = t('f.judge');
+    box.innerHTML = `<div class="fw-list">${teams.map(i => {
+      const r = F.results[i], w = F.wagers[i] || 0;
+      return `<div class="fw-team judge${r === true ? ' right' : r === false ? ' wrong' : ''}" style="--tc:${TEAM_COLORS[i]}">
+        <div class="fw-name">${game.teams[i].emoji} ${esc(game.teams[i].name)}</div>
+        ${i in F.answers ? `<div class="fw-ans">${t('f.answer', { a: esc(F.answers[i]) })}</div>` : ''}
+        <div class="fw-wager">${t('f.wager', { n: w })}</div>
+        ${r === undefined ? `<div class="row"><button class="btn green sm" data-fa="right" data-t="${i}">${t('q.right')}</button><button class="btn red sm" data-fa="wrong" data-t="${i}">${t('q.wrong')}</button></div>`
+          : `<div class="fw-res">${r ? '+' : '−'}${w}</div>`}
+      </div>`; }).join('')}</div>`;
+    const allDone = teams.every(i => i in F.results);
+    act.innerHTML = `<button class="btn gold" data-fa="winner" ${allDone ? '' : 'disabled'}>${t('f.toWinner')}</button>`;
+  }
+  sync();
+}
+document.addEventListener('input', e => {
+  if (e.target.id === 'fw-range') $('#fw-val').textContent = e.target.value;
+});
+function finalClick(e) {
+  const b = e.target.closest('[data-fa]'); if (!b || b.disabled) return;
+  const F = game.final, i = +b.dataset.t;
+  switch (b.dataset.fa) {
+    case 'open': F.open = i; SFX.pop(); break;
+    case 'set': F.wagers[i] = Math.min(maxWager(i), +$('#fw-range').value || 0); F.open = null; SFX.pop(); break;
+    case 'showq': F.phase = 'question'; SFX.open(); break;
+    case 'reveal': F.phase = 'judge'; SFX.drumroll(); break;
+    case 'right': F.results[i] = true; changeScore(i, F.wagers[i] || 0); SFX.correct(); break;
+    case 'wrong': F.results[i] = false; changeScore(i, -(F.wagers[i] || 0)); SFX.wrong(); break;
+    case 'winner': game.final = null; game.finalDone = true; saveGame(); showWinner(); return;
+  }
+  saveGame(); renderFinal();
+}
+
+/* ============================================================
+   SIEGER
    ============================================================ */
 function showWinner() {
   closeModal();
   $('#overlay').hidden = true;
-  game.finished = true; game.cur = null; saveGame();
+  game.finished = true; game.cur = null; game.final = null; saveGame();
   const allDone = Object.keys(game.used).length >= config.categories.length * qCount();
-  showWinnerScreen(game.teams, !allDone, 'Punkten');
-}
-function showWinnerScreen(teams, canGoBack, unit) {
-  const sorted = teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score);
-  const top = sorted[0].score, winners = sorted.filter(t => t.score === top);
-  $('#winner-label').textContent = winners.length > 1 ? 'UNENTSCHIEDEN' : 'SIEGER';
-  $('#winner-name').textContent = winners.map(w => w.name).join(' & ');
-  $('#winner-score').textContent = `mit ${top} ${top === 1 && unit === 'Punkten' ? 'Punkt' : unit}`;
+  const sorted = game.teams.map((tm, i) => ({ ...tm, i })).sort((a, b) => b.score - a.score);
+  const top = sorted[0].score, winners = sorted.filter(tm => tm.score === top);
+  $('#winner-label').textContent = winners.length > 1 ? t('w.tie') : t('w.winner');
+  $('#winner-name').textContent = winners.map(w => (w.emoji || '') + ' ' + w.name).join(' & ');
+  $('#winner-score').textContent = top === 1 ? t('w.withOne') : t('w.with', { n: top });
   let rank = 0, last = null;
-  $('#ranking').innerHTML = sorted.map((t, k) => {
-    if (t.score !== last) { rank = k + 1; last = t.score; }
+  $('#ranking').innerHTML = sorted.map((tm, k) => {
+    if (tm.score !== last) { rank = k + 1; last = tm.score; }
     const medal = ['🥇', '🥈', '🥉'][rank - 1] || rank + '.';
-    return `<li style="--rd:${.8 + k * .12}s"><span>${medal} ${esc(t.name)}</span><b>${t.score}</b></li>`;
+    return `<li style="--rd:${.8 + k * .12}s"><span>${medal} ${tm.emoji || ''} ${esc(tm.name)}</span><b>${tm.score}</b></li>`;
   }).join('');
-  $('#btn-back-board').hidden = !canGoBack;
+  $('#btn-back-board').hidden = allDone || game.finalDone;
   $('#winner').hidden = false;
   SFX.fanfare();
   SFX.applause();
   Fireworks.start();
+  sync();
 }
 $('#btn-new').onclick = () => {
   Fireworks.stop(); $('#winner').hidden = true;
@@ -668,88 +830,8 @@ $('#btn-back-board').onclick = () => {
   game.finished = false; saveGame();
 };
 
-const Fireworks = {
-  cv: $('#fireworks'), parts: [], rockets: [], on: false, last: 0, nextLaunch: 0,
-  colors: ['#f5c542', '#ffe08a', '#ffffff', '#a855f7', '#c084fc', '#ff6fb5', '#38e1ff'],
-  start() { this.on = true; this.resize(); this.parts = []; this.rockets = []; this.nextLaunch = 0; requestAnimationFrame(t => this.loop(t)); },
-  stop() { this.on = false; },
-  resize() { this.cv.width = innerWidth * devicePixelRatio; this.cv.height = innerHeight * devicePixelRatio; },
-  launch() {
-    const W = this.cv.width, H = this.cv.height;
-    this.rockets.push({ x: W * (.15 + Math.random() * .7), y: H, vx: (Math.random() - .5) * 2 * devicePixelRatio,
-      vy: -(H / 75) * (0.85 + Math.random() * .35), color: this.colors[Math.random() * this.colors.length | 0], ty: H * (.12 + Math.random() * .35) });
-  },
-  explode(r) {
-    const n = 70 + Math.random() * 50 | 0, ring = Math.random() < .3, s = devicePixelRatio;
-    const c2 = this.colors[Math.random() * this.colors.length | 0];
-    for (let i = 0; i < n; i++) {
-      const a = Math.PI * 2 * i / n + Math.random() * .1, sp = (ring ? 5 : 1 + Math.random() * 5.5) * s;
-      this.parts.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: .008 + Math.random() * .012, color: Math.random() < .5 ? r.color : c2, size: (1.5 + Math.random() * 1.8) * s });
-    }
-    SFX.boom(); if (Math.random() < .6) SFX.crackle();
-  },
-  loop(t) {
-    if (!this.on) { this.cv.getContext('2d').clearRect(0, 0, this.cv.width, this.cv.height); return; }
-    const cx = this.cv.getContext('2d');
-    if (t > this.nextLaunch) { this.launch(); if (Math.random() < .35) this.launch(); this.nextLaunch = t + 450 + Math.random() * 700; }
-    cx.globalCompositeOperation = 'destination-out';
-    cx.fillStyle = 'rgba(0,0,0,.22)'; cx.fillRect(0, 0, this.cv.width, this.cv.height);
-    cx.globalCompositeOperation = 'lighter';
-    this.rockets = this.rockets.filter(r => {
-      r.x += r.vx; r.y += r.vy; r.vy += .12 * devicePixelRatio;
-      cx.fillStyle = r.color; cx.beginPath(); cx.arc(r.x, r.y, 2.5 * devicePixelRatio, 0, 7); cx.fill();
-      if (r.y <= r.ty || r.vy >= 0) { this.explode(r); return false; }
-      return true;
-    });
-    this.parts = this.parts.filter(p => {
-      p.x += p.vx; p.y += p.vy; p.vx *= .975; p.vy = p.vy * .975 + .06 * devicePixelRatio; p.life -= p.decay;
-      if (p.life <= 0) return false;
-      cx.globalAlpha = Math.min(1, p.life * 1.5);
-      cx.fillStyle = p.color; cx.beginPath(); cx.arc(p.x, p.y, p.size, 0, 7); cx.fill();
-      cx.globalAlpha = 1;
-      return true;
-    });
-    requestAnimationFrame(tt => this.loop(tt));
-  },
-};
-addEventListener('resize', () => { if (Fireworks.on) Fireworks.resize(); });
-
 /* ============================================================
-   HINTERGRUND-GLITZER
-   ============================================================ */
-const SPARK = { gold: '245,197,66', alt: '168,85,247' };
-(function sparkles() {
-  const cv = $('#sparkles'), cx = cv.getContext('2d');
-  let W, H, dots = [];
-  const resize = () => {
-    W = cv.width = innerWidth; H = cv.height = innerHeight;
-    dots = Array.from({ length: Math.round(W * H / 22000) }, () => ({
-      x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .3,
-      vy: -(Math.random() * .25 + .05), vx: (Math.random() - .5) * .1, ph: Math.random() * 6.28, sp: .01 + Math.random() * .03,
-      gold: Math.random() < .6,
-    }));
-  };
-  resize(); addEventListener('resize', resize);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  (function loop() {
-    cx.clearRect(0, 0, W, H);
-    for (const d of dots) {
-      if (!reduce) { d.x += d.vx; d.y += d.vy; d.ph += d.sp; }
-      if (d.y < -5) { d.y = H + 5; d.x = Math.random() * W; }
-      const a = .25 + .75 * Math.abs(Math.sin(d.ph));
-      cx.fillStyle = d.gold ? `rgba(${SPARK.gold},${a * .8})` : `rgba(${SPARK.alt},${a * .6})`;
-      cx.beginPath(); cx.arc(d.x, d.y, d.r * (d.r > 1.4 ? a + .3 : 1), 0, 7); cx.fill();
-      if (d.r > 1.6 && a > .9) { // kleiner Glitzer-Stern
-        cx.strokeStyle = `rgba(255,240,180,${(a - .9) * 6})`; cx.lineWidth = .7;
-        cx.beginPath(); cx.moveTo(d.x - 5, d.y); cx.lineTo(d.x + 5, d.y); cx.moveTo(d.x, d.y - 5); cx.lineTo(d.x, d.y + 5); cx.stroke();
-      }
-    }
-    requestAnimationFrame(loop);
-  })();
-})();
-
-/* ============================================================
-   Ecken-Buttons + Start
+   ECKEN-BUTTONS, DESIGN, EINSTELLUNGEN
    ============================================================ */
 const muteBtn = $('#btn-mute');
 const setMuteIcon = () => muteBtn.textContent = SFX.muted ? '🔇' : '🔊';
@@ -760,37 +842,176 @@ $('#btn-fullscreen').onclick = () => {
 };
 setMuteIcon();
 
-/* ---------- Farbpaletten ---------- */
-const THEMES = [
-  { id: 'lila',    name: 'Lila & Gold',   a: '#6d28d9', b: '#f5c542' },
-  { id: 'ozean',   name: 'Ozean',         a: '#1d4ed8', b: '#67e8f9' },
-  { id: 'feuer',   name: 'Feuer',         a: '#dc2626', b: '#fbbf24' },
-  { id: 'smaragd', name: 'Smaragd',       a: '#15803d', b: '#f5c542' },
-  { id: 'neon',    name: 'Neon',          a: '#db2777', b: '#22d3ee' },
-];
+const THEMES = ['lila', 'ozean', 'feuer', 'smaragd', 'neon'];
 function applyTheme(id) {
-  const t = THEMES.find(x => x.id === id) || THEMES[0];
-  document.documentElement.dataset.theme = t.id;
-  localStorage.setItem('qd-theme', t.id);
-  $('#tp-name').textContent = t.name;
-  $('#tp-swatches').innerHTML = THEMES.map(x =>
-    `<button class="swatch${x.id === t.id ? ' on' : ''}" data-theme-id="${x.id}" title="${x.name}" style="--a:${x.a};--b:${x.b}"></button>`).join('');
+  if (!THEMES.includes(id)) id = THEMES[0];
+  document.documentElement.dataset.theme = id;
+  localStorage.setItem('qd-theme', id);
   const cs = getComputedStyle(document.documentElement);
   SPARK.gold = cs.getPropertyValue('--gold-rgb').trim();
   SPARK.alt = cs.getPropertyValue('--p-bright-rgb').trim();
   Fireworks.colors = [cs.getPropertyValue('--gold').trim(), cs.getPropertyValue('--gold2').trim(), '#ffffff',
     cs.getPropertyValue('--p-bright').trim(), cs.getPropertyValue('--p-light').trim(), '#ff6fb5', '#38e1ff'];
+  document.querySelectorAll('.theme-card').forEach(c => c.classList.toggle('on', c.dataset.themeId === id));
+  sync();
 }
-$('#tp-swatches').addEventListener('click', e => {
+applyTheme(localStorage.getItem('qd-theme') || 'lila');
+
+const seg = (sel, opts, val, onPick) => {
+  const el = $(sel);
+  el.innerHTML = opts.map(([v, label]) => `<button class="${String(v) === String(val) ? 'on' : ''}" data-v="${v}">${label}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; onPick(b.dataset.v); SFX.pop(); renderSettings(); };
+};
+function renderSettings() {
+  seg('#set-lang', LANGS.map(l => [l.id, `${l.flag} ${l.name}`]), LANG, v => { setLang(v); relabel(); });
+  syncMusicUI();
+  $('#set-sfx-vol').value = S.sfxVol;
+  $('#theme-cards').innerHTML = THEMES.map(id => `
+    <button class="theme-card${document.documentElement.dataset.theme === id ? ' on' : ''}" data-theme="${id}" data-theme-id="${id}">
+      <div class="tc-prev">
+        <div class="tc-logo">QUIZ<span>⚡</span>SHOW</div>
+        <div class="tc-grid">${'<i></i>'.repeat(8)}</div>
+        <div class="tc-score"><b></b><b class="a"></b><b></b></div>
+      </div>
+      <span class="tc-name">${t('th.' + id)}</span>
+    </button>`).join('');
+  seg('#set-timer', [[0, t('s.off')], [15, '15 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']], S.timer, v => { S.timer = +v; saveS(); });
+  seg('#set-jokers', [[0, t('s.off')], [1, '1'], [2, '2'], [3, '3']], S.jokers, v => { S.jokers = +v; saveS(); });
+  seg('#set-final', [[0, t('s.off')], [1, t('s.on')]], S.final ? 1 : 0, v => { S.final = v === '1'; saveS(); });
+}
+$('#theme-cards').addEventListener('click', e => {
   const b = e.target.closest('[data-theme-id]'); if (!b) return;
   applyTheme(b.dataset.themeId); SFX.pop();
 });
-$('#tp-name').onclick = () => { // Durchklicken
-  const i = THEMES.findIndex(x => x.id === document.documentElement.dataset.theme);
-  applyTheme(THEMES[(i + 1) % THEMES.length].id); SFX.pop();
-};
-$('#tp-name').style.cursor = 'pointer';
-applyTheme(localStorage.getItem('qd-theme') || 'lila');
+$('#set-music').onchange = e => Music.set(e.target.value);
+$('#set-music-vol').oninput = e => Music.setVol(+e.target.value);
+$('#set-sfx-vol').oninput = e => { S.sfxVol = +e.target.value; saveS(); };
+$('#set-sfx-vol').onchange = () => SFX.correct();
+$('#btn-settings').onclick = () => { renderSettings(); $('#settings').hidden = false; SFX.pop(); };
+$('#set-close').onclick = () => { $('#settings').hidden = true; SFX.pop(); };
+$('#settings').addEventListener('click', e => { if (e.target.id === 'settings') $('#settings').hidden = true; });
+
+/* Nach Sprachwechsel alles neu beschriften */
+function relabel() {
+  applyI18n(); syncMusicUI();
+  renderSetup();
+  if (screen === 'screen-editor') renderEditor();
+  if (game && screen === 'screen-board') { renderBoard(false); renderScores(); }
+  if (!$('#qmodal').hidden && game) { if (game.final) renderFinal(); else if (game.cur) renderQ(); }
+  if (!$('#phones').hidden) renderPhones();
+  document.title = t('app.title');
+}
+
+/* ============================================================
+   HANDYS (Raum, QR-Code, Ereignisse)
+   ============================================================ */
+function teamHasPhone(i) { return Object.values(Room.clients).some(c => c.team === i); }
+async function openRoom(code) {
+  if (Room.link) { try { await Room.link.close(); } catch {} }
+  Room.code = code || Net.newCode();
+  localStorage.setItem('qs-room', Room.code);
+  try {
+    Room.link = await Net.host(Room.code);
+  } catch { Room.link = null; return; }
+  Room.link.onEvent(onPhoneEvent);
+  Room.link.onClients(raw => {
+    const cl = {}; for (const id in raw) cl[id] = { team: raw[id].team, lang: raw[id].lang };
+    const before = JSON.stringify(Room.clients); Room.clients = cl;
+    if (JSON.stringify(cl) === before) return;
+    if (!$('#phones').hidden) renderPhones();
+    if (game && screen === 'screen-board') renderScores();
+    $('#btn-phones-corner').classList.toggle('live', Object.keys(cl).length > 0);
+  });
+  sync(true);
+}
+const phoneURL = () => new URL('handy.html?r=' + Room.code, location.href.split('?')[0]).toString();
+function renderPhones() {
+  $('#ph-code').textContent = Room.code || '…';
+  const url = Room.code ? phoneURL() : '';
+  $('#ph-link').textContent = url.replace(/^https?:\/\//, ''); $('#ph-link').href = url;
+  $('#ph-local').hidden = Net.online;
+  if (url && window.qrcode) {
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('#ph-qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  }
+  const list = Object.values(Room.clients);
+  const names = game ? game.teams.map(x => x.name) : teamNames;
+  $('#ph-list').innerHTML = list.length
+    ? list.map(c => `<span class="ph-chip" style="--tc:${TEAM_COLORS[c.team] || '#fff'}">📱 ${esc(names[c.team] ?? '?')}</span>`).join('')
+    : `<span class="hint">${t('p.none')}</span>`;
+}
+async function showPhones() {
+  if (!Room.link) await openRoom(localStorage.getItem('qs-room'));
+  if (!window.qrcode) {
+    await new Promise(r => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js'; s.onload = s.onerror = r; document.head.appendChild(s); });
+  }
+  renderPhones(); $('#phones').hidden = false; SFX.pop();
+}
+$('#btn-phones').onclick = showPhones;
+$('#btn-phones-corner').onclick = showPhones;
+$('#ph-close').onclick = () => { $('#phones').hidden = true; };
+$('#ph-new').onclick = async () => { await openRoom(null); renderPhones(); SFX.pop(); };
+$('#phones').addEventListener('click', e => { if (e.target.id === 'phones') $('#phones').hidden = true; });
+
+/* Zustand an die Handys schicken (gesammelt, max. ~8x pro Sekunde) */
+let syncQueued = false;
+function sync(now) {
+  if (!Room.link) return;
+  if (now) { syncQueued = false; Room.link.publish(phoneState()); return; }
+  if (syncQueued) return;
+  syncQueued = true;
+  setTimeout(() => { syncQueued = false; if (Room.link) Room.link.publish(phoneState()); }, 60);
+}
+function phoneState() {
+  const theme = document.documentElement.dataset.theme;
+  const teams = game
+    ? game.teams.map((tm, i) => ({ name: tm.name, emoji: tm.emoji || emojiOf(i), score: tm.score, color: TEAM_COLORS[i] }))
+    : teamNames.map((n, i) => ({ name: n.trim() || t('setup.teamPh', { n: i + 1 }), emoji: emojiOf(i), score: 0, color: TEAM_COLORS[i] }));
+  const st = { theme, teams, screen: game && screen === 'screen-board' ? (game.finished ? 'winner' : 'board') : 'menu', ts: Date.now() };
+  if (!game || st.screen === 'menu') return st;
+  st.turn = game.turn; st.rolling = rolling;
+  st.board = config.categories.map((c, ci) => ({ name: c.name, tiles: c.questions.map((q, qi) => [q.points, !!game.used[key(ci, qi)]]) }));
+  const cur = game.cur;
+  if (cur && !$('#qmodal').hidden) {
+    const cat = config.categories[cur.c];
+    st.q = { cat: cat.name, pts: ptsOf(cur.c, cur.q), joker: isJoker(cur.c, cur.q), type: cat.type === 'color' ? 'color' : 'normal',
+      phase: cur.phase, answering: cur.answering, attempted: cur.attempted, picker: cur.picker,
+      text: cat.questions[cur.q].q || '', guessed: Object.keys(cur.guesses || {}).map(Number) };
+  }
+  const F = game.final;
+  if (F && !$('#qmodal').hidden) {
+    st.final = { phase: F.phase, cat: config.final.cat, max: game.teams.map((_, i) => maxWager(i)),
+      wagered: Object.keys(F.wagers).map(Number), answered: Object.keys(F.answers).map(Number),
+      text: F.phase !== 'wager' ? config.final.q : '' };
+  }
+  if (game.finished) {
+    const top = Math.max(...game.teams.map(x => x.score));
+    st.winners = game.teams.map((x, i) => i).filter(i => game.teams[i].score === top);
+  }
+  return st;
+}
+function onPhoneEvent(e) {
+  if (!game || typeof e.team !== 'number' || !game.teams[e.team]) return;
+  switch (e.t) {
+    case 'pick':
+      if (screen === 'screen-board' && !game.cur && !game.final && !rolling && e.team === game.turn) openTile(+e.c, +e.q);
+      break;
+    case 'buzz': buzz(e.team); break;
+    case 'color': colorPhoneGuess(e.team, e.rgb); break;
+    case 'wager': {
+      const F = game.final;
+      if (!F || F.phase !== 'wager' || e.team in F.wagers) return;
+      F.wagers[e.team] = Math.max(0, Math.min(maxWager(e.team), Math.round(+e.n || 0)));
+      SFX.pop(); saveGame(); renderFinal(); break;
+    }
+    case 'answer': {
+      const F = game.final;
+      if (!F || F.phase !== 'question') return;
+      F.answers[e.team] = String(e.text || '').slice(0, 80);
+      SFX.pop(); saveGame(); renderFinal(); break;
+    }
+  }
+}
 
 /* ---------- Selbst-Update: GitHub Pages hält Dateien 10 Min. im Cache ----------
    version.json wird immer frisch geholt. Ist eine neuere Version online,
@@ -802,7 +1023,7 @@ async function checkForUpdate() {
     const { v } = await r.json();
     if (!v || v === window.APP_VERSION) return;
     if (new URLSearchParams(location.search).get('v') === v) return; // schon versucht, keine Schleife
-    if (game?.cur || $('#qmodal').hidden === false) return;          // nie mitten in einer Frage
+    if (game?.cur || game?.final || $('#qmodal').hidden === false) return; // nie mitten in einer Frage
     const u = new URL(location.href); u.searchParams.set('v', v);
     location.replace(u.toString());
   } catch { /* offline o. ä.: einfach weiter */ }
@@ -811,14 +1032,18 @@ checkForUpdate();
 addEventListener('visibilitychange', () => { if (!document.hidden && $('#screen-setup').classList.contains('active')) checkForUpdate(); });
 
 addEventListener('DOMContentLoaded', async function init() {
+  applyI18n(); document.title = t('app.title'); syncMusicUI();
   renderSetup();
   await Store.open();
   const saved = await Store.get('config');
   if (saved && Array.isArray(saved.categories) && saved.categories.length) config = saved;
+  let dirty = false;
   if (!localStorage.getItem('qd-color-cat') && !config.categories.some(c => c.type === 'color') && config.categories.length < MAX_CATS) {
-    config.categories.push(colorCategory(qCount() || 5));
-    Store.set('config', config);
+    config.categories.push(colorCategory(qCount() || 5)); dirty = true;
   }
   localStorage.setItem('qd-color-cat', '1');
+  if (!config.final) { config.final = { ...ex().final, img: '' }; dirty = true; }
+  if (dirty) Store.set('config', config);
   renderSetup();
+  if (localStorage.getItem('qs-room')) openRoom(localStorage.getItem('qs-room'));
 });
