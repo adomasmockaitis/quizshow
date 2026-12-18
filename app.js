@@ -628,6 +628,7 @@ addEventListener('resize', () => { if (Fireworks.on) Fireworks.resize(); });
 /* ============================================================
    HINTERGRUND-GLITZER
    ============================================================ */
+const SPARK = { gold: '245,197,66', alt: '168,85,247' };
 (function sparkles() {
   const cv = $('#sparkles'), cx = cv.getContext('2d');
   let W, H, dots = [];
@@ -647,7 +648,7 @@ addEventListener('resize', () => { if (Fireworks.on) Fireworks.resize(); });
       if (!reduce) { d.x += d.vx; d.y += d.vy; d.ph += d.sp; }
       if (d.y < -5) { d.y = H + 5; d.x = Math.random() * W; }
       const a = .25 + .75 * Math.abs(Math.sin(d.ph));
-      cx.fillStyle = d.gold ? `rgba(255,214,102,${a * .8})` : `rgba(220,190,255,${a * .6})`;
+      cx.fillStyle = d.gold ? `rgba(${SPARK.gold},${a * .8})` : `rgba(${SPARK.alt},${a * .6})`;
       cx.beginPath(); cx.arc(d.x, d.y, d.r * (d.r > 1.4 ? a + .3 : 1), 0, 7); cx.fill();
       if (d.r > 1.6 && a > .9) { // kleiner Glitzer-Stern
         cx.strokeStyle = `rgba(255,240,180,${(a - .9) * 6})`; cx.lineWidth = .7;
@@ -669,6 +670,38 @@ $('#btn-fullscreen').onclick = () => {
   else document.documentElement.requestFullscreen?.();
 };
 setMuteIcon();
+
+/* ---------- Farbpaletten ---------- */
+const THEMES = [
+  { id: 'lila',    name: 'Lila & Gold',   a: '#6d28d9', b: '#f5c542' },
+  { id: 'ozean',   name: 'Ozean',         a: '#1d4ed8', b: '#67e8f9' },
+  { id: 'feuer',   name: 'Feuer',         a: '#dc2626', b: '#fbbf24' },
+  { id: 'smaragd', name: 'Smaragd',       a: '#15803d', b: '#f5c542' },
+  { id: 'neon',    name: 'Neon',          a: '#db2777', b: '#22d3ee' },
+];
+function applyTheme(id) {
+  const t = THEMES.find(x => x.id === id) || THEMES[0];
+  document.documentElement.dataset.theme = t.id;
+  localStorage.setItem('qd-theme', t.id);
+  $('#tp-name').textContent = t.name;
+  $('#tp-swatches').innerHTML = THEMES.map(x =>
+    `<button class="swatch${x.id === t.id ? ' on' : ''}" data-theme-id="${x.id}" title="${x.name}" style="--a:${x.a};--b:${x.b}"></button>`).join('');
+  const cs = getComputedStyle(document.documentElement);
+  SPARK.gold = cs.getPropertyValue('--gold-rgb').trim();
+  SPARK.alt = cs.getPropertyValue('--p-bright-rgb').trim();
+  Fireworks.colors = [cs.getPropertyValue('--gold').trim(), cs.getPropertyValue('--gold2').trim(), '#ffffff',
+    cs.getPropertyValue('--p-bright').trim(), cs.getPropertyValue('--p-light').trim(), '#ff6fb5', '#38e1ff'];
+}
+$('#tp-swatches').addEventListener('click', e => {
+  const b = e.target.closest('[data-theme-id]'); if (!b) return;
+  applyTheme(b.dataset.themeId); SFX.pop();
+});
+$('#tp-name').onclick = () => { // Durchklicken
+  const i = THEMES.findIndex(x => x.id === document.documentElement.dataset.theme);
+  applyTheme(THEMES[(i + 1) % THEMES.length].id); SFX.pop();
+};
+$('#tp-name').style.cursor = 'pointer';
+applyTheme(localStorage.getItem('qd-theme') || 'lila');
 
 (async function init() {
   renderSetup();
