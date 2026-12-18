@@ -136,9 +136,11 @@ const SFX = {
   },
   click()   { this.tone(200, .09, 'triangle', .3, 0, 80); this.noise(.05, .15, 2000); },
   open()    { this.tone(260, .4, 'sine', .15, 0, 1000); this.tone(520, .4, 'triangle', .06, .05, 1600); },
-  correct() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .3, 'triangle', .22, i * .09)); this.tone(1568, .5, 'sine', .08, .36); },
-  wrong()   { this.tone(240, .3, 'sawtooth', .12, 0, 190); this.tone(170, .55, 'sawtooth', .12, .28, 100); },
-  buzzer()  { this.tone(130, .55, 'square', .12); this.tone(137, .55, 'square', .1); },
+  correct() { if (playSample('correct', .8)) return; [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .3, 'triangle', .22, i * .09)); this.tone(1568, .5, 'sine', .08, .36); },
+  wrong()   { if (playSample('wrong', .7)) return; this.tone(240, .3, 'sawtooth', .12, 0, 190); this.tone(170, .55, 'sawtooth', .12, .28, 100); },
+  buzzer()  { if (playSample('buzzer', .8)) return; this.tone(130, .55, 'square', .12); this.tone(137, .55, 'square', .1); },
+  applause() { playSample('applause', .8); },
+  drumroll() { playSample('drumroll', .7); },
   tick()    { this.tone(1000, .04, 'square', .05); },
   pop()     { this.tone(600, .12, 'sine', .15, 0, 1200); },
   boom()    { this.noise(.7, .35, 500); this.tone(90, .4, 'sine', .15, 0, 40); },
@@ -150,15 +152,58 @@ const SFX = {
   start()   { this.tone(150, .6, 'sawtooth', .08, 0, 600); [523, 784, 1047].forEach((f, i) => this.tone(f, .25, 'triangle', .15, .3 + i * .08)); },
 };
 
+/* ---------- Echte Sounds (ElevenLabs), Synth-Sounds bleiben als Rückfall ---------- */
+const SAMPLES = {};
+['correct', 'wrong', 'buzzer', 'applause', 'drumroll'].forEach(n => {
+  const a = new Audio(`sounds/${n}.mp3`); a.preload = 'auto'; SAMPLES[n] = a;
+});
+function playSample(n, vol = 1) {
+  if (SFX.muted) return true;
+  const a = SAMPLES[n];
+  if (!a || a.error) return false;
+  const c = a.cloneNode(); c.volume = vol; c.play().catch(() => {});
+  return true;
+}
+
+/* ---------- Hintergrundmusik ---------- */
+const MUSIC = [
+  { id: 'off', name: 'Keine Musik' },
+  { id: 'jazz', name: '🎷 Jazz' },
+  { id: 'elevator', name: '🛗 Fahrstuhl' },
+  { id: 'rock', name: '🎸 Rock' },
+  { id: 'show', name: '📺 Quizshow' },
+];
+const Music = {
+  el: Object.assign(new Audio(), { loop: true, preload: 'none' }),
+  id: localStorage.getItem('qd-music') || 'off',
+  vol: +(localStorage.getItem('qd-music-vol') ?? 35),
+  setVol(v) { this.vol = v; localStorage.setItem('qd-music-vol', v); this.el.volume = Math.pow(v / 100, 2); },
+  set(id) {
+    this.id = id; localStorage.setItem('qd-music', id);
+    if (id === 'off') { this.el.pause(); return; }
+    const src = `music/${id}.mp3`;
+    if (!this.el.src.endsWith(src)) this.el.src = src;
+    this.el.play().catch(() => {});   // klappt erst nach dem ersten Klick (Browser-Regel)
+  },
+};
+Music.setVol(Music.vol);
+$('#music-sel').innerHTML = MUSIC.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+$('#music-sel').value = Music.id;
+$('#music-vol').value = Music.vol;
+$('#music-sel').onchange = e => Music.set(e.target.value);
+$('#music-vol').oninput = e => Music.setVol(+e.target.value);
+addEventListener('pointerdown', () => { if (Music.id !== 'off' && Music.el.paused) Music.set(Music.id); }, { once: true });
+
 /* ---------- Zustand ---------- */
 let config = defaultConfig();
 let game = null;            // {teams:[{name,score}], used:{}, turn, cur, finished}
+let mode = localStorage.getItem('qd-mode') || 'board';
 let teamNames = JSON.parse(localStorage.getItem('qd-names') || 'null') || ['Team 1', 'Team 2'];
 
 /* ---------- Screens ---------- */
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
-  document.body.classList.toggle('in-game', id === 'screen-board');
+  document.body.classList.toggle('in-game', id === 'screen-board' || id === 'screen-color');
 }
 
 /* ============================================================
@@ -169,9 +214,15 @@ function renderSetup() {
   $('#team-names').innerHTML = teamNames.map((n, i) =>
     `<label class="team-input"><span class="dot" style="background:${TEAM_COLORS[i]};color:${TEAM_COLORS[i]}"></span><input data-i="${i}" value="${esc(n)}" maxlength="24" placeholder="Team ${i + 1}"></label>`).join('');
   const nq = config.categories.reduce((s, c) => s + c.questions.length, 0);
-  $('#setup-hint').textContent = `${config.categories.length} Kategorien · ${nq} Fragen`;
+  document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  $('#setup-hint').textContent = mode === 'board'
+    ? `${config.categories.length} Kategorien · ${nq} Fragen`
+    : `Farb-Duell · ${typeof colorItems !== 'undefined' ? colorItems.length : 0} Bilder`;
   const saved = loadGame();
-  $('#btn-resume').hidden = !(saved && !saved.finished);
+  $('#btn-resume').hidden = !(mode === 'board' && saved && !saved.finished);
+  $('#btn-resume').textContent = mode === 'board' ? '▶ Spiel fortsetzen' : '';
+  $('#btn-edit').textContent = mode === 'board' ? '✏️ Fragen bearbeiten' : '🖼️ Bilder bearbeiten';
+  $('#btn-resume-color').hidden = !(mode === 'color' && typeof colorGame !== 'undefined' && colorGame && !colorGame.over);
 }
 $('#team-names').addEventListener('input', e => {
   if (e.target.dataset.i == null) return;
@@ -180,9 +231,12 @@ $('#team-names').addEventListener('input', e => {
 });
 $('#teams-plus').onclick = () => { if (teamNames.length < MAX_TEAMS) { teamNames.push('Team ' + (teamNames.length + 1)); SFX.pop(); renderSetup(); } };
 $('#teams-minus').onclick = () => { if (teamNames.length > MIN_TEAMS) { teamNames.pop(); SFX.pop(); renderSetup(); } };
-$('#btn-edit').onclick = () => { renderEditor(); show('screen-editor'); };
+$('#btn-edit').onclick = () => { if (mode === 'color') { openColorEditor(); return; } renderEditor(); show('screen-editor'); };
+document.querySelectorAll('.mode-tab').forEach(b => b.onclick = () => { mode = b.dataset.mode; localStorage.setItem('qd-mode', mode); SFX.pop(); renderSetup(); });
+$('#btn-menu').onclick = () => { $('#scoreboard').classList.remove('adjusting'); renderSetup(); show('screen-setup'); };
 
 $('#btn-start').onclick = async () => {
+  if (mode === 'color') { startColorGame(teamNames.map((n, i) => n.trim() || 'Team ' + (i + 1))); return; }
   const saved = loadGame();
   if (saved && !saved.finished && !await ask('Es gibt noch ein laufendes Spiel. Neues Spiel starten und das alte verwerfen?')) return;
   if (!config.categories.length || !config.categories[0].questions.length) { notify('Es gibt keine Fragen. Bitte erst Fragen anlegen.'); return; }
@@ -406,6 +460,7 @@ $('#btn-end').onclick = async () => { if (await ask('Spiel wirklich beenden und 
 let rolling = false;
 function pickStarter() {
   rolling = true;
+  SFX.drumroll();
   const n = game.teams.length, target = Math.floor(Math.random() * n);
   const steps = n * 3 + target + Math.floor(Math.random() * 2) * n; // endet auf target
   const ov = $('#overlay'), big = $('#overlay-big');
@@ -548,35 +603,42 @@ function finishQuestion() {
 /* ============================================================
    SIEGER + FEUERWERK
    ============================================================ */
+let winnerFrom = 'board';
 function showWinner() {
   closeModal();
   $('#overlay').hidden = true;
   game.finished = true; game.cur = null; saveGame();
-  const sorted = game.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score);
+  const allDone = Object.keys(game.used).length >= config.categories.length * qCount();
+  winnerFrom = 'board';
+  showWinnerScreen(game.teams, !allDone, 'Punkten');
+}
+function showWinnerScreen(teams, canGoBack, unit) {
+  const sorted = teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score);
   const top = sorted[0].score, winners = sorted.filter(t => t.score === top);
   $('#winner-label').textContent = winners.length > 1 ? 'UNENTSCHIEDEN' : 'SIEGER';
   $('#winner-name').textContent = winners.map(w => w.name).join(' & ');
-  $('#winner-score').textContent = `mit ${top} Punkten`;
+  $('#winner-score').textContent = `mit ${top} ${top === 1 && unit === 'Punkten' ? 'Punkt' : unit}`;
   let rank = 0, last = null;
   $('#ranking').innerHTML = sorted.map((t, k) => {
     if (t.score !== last) { rank = k + 1; last = t.score; }
     const medal = ['🥇', '🥈', '🥉'][rank - 1] || rank + '.';
     return `<li style="--rd:${.8 + k * .12}s"><span>${medal} ${esc(t.name)}</span><b>${t.score}</b></li>`;
   }).join('');
-  const allDone = Object.keys(game.used).length >= config.categories.length * qCount();
-  $('#btn-back-board').hidden = allDone;
+  $('#btn-back-board').hidden = !canGoBack;
   $('#winner').hidden = false;
   SFX.fanfare();
+  SFX.applause();
   Fireworks.start();
 }
 $('#btn-new').onclick = () => {
   Fireworks.stop(); $('#winner').hidden = true;
-  localStorage.removeItem('qd-game'); game = null;
+  if (winnerFrom === 'board') { localStorage.removeItem('qd-game'); game = null; }
+  else colorGame = null;
   renderSetup(); show('screen-setup');
 };
 $('#btn-back-board').onclick = () => {
   Fireworks.stop(); $('#winner').hidden = true;
-  game.finished = false; saveGame();
+  if (winnerFrom === 'board') { game.finished = false; saveGame(); }
 };
 
 const Fireworks = {
@@ -721,10 +783,11 @@ async function checkForUpdate() {
 checkForUpdate();
 addEventListener('visibilitychange', () => { if (!document.hidden && $('#screen-setup').classList.contains('active')) checkForUpdate(); });
 
-(async function init() {
+addEventListener('DOMContentLoaded', async function init() {
   renderSetup();
   await Store.open();
   const saved = await Store.get('config');
   if (saved && Array.isArray(saved.categories) && saved.categories.length) config = saved;
+  if (typeof initColor === 'function') await initColor();
   renderSetup();
-})();
+});

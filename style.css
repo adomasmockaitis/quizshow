@@ -279,3 +279,74 @@ main{flex:1;min-height:0;position:relative}
   background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50% 100%)}
 .swatch:hover{transform:scale(1.15)}
 .swatch.on{border-color:#fff;transform:scale(1.2);box-shadow:0 0 12px var(--b)}
+
+/* ---------- Musik ---------- */
+.music-ctl{display:flex;align-items:center;gap:6px;height:42px;padding:0 10px;border-radius:12px;
+  background:rgba(var(--ink-rgb),.6);border:1px solid rgba(var(--gold-rgb),.3);backdrop-filter:blur(6px)}
+.music-ctl select{background:rgba(255,255,255,.08);color:var(--text);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:4px 6px;font-family:inherit;font-size:.85rem;outline:none;cursor:pointer}
+.music-ctl select option{background:var(--p-night);color:var(--text)}
+.music-ctl input[type=range]{width:90px;accent-color:var(--gold);cursor:pointer}
+
+/* ---------- Modus-Auswahl ---------- */
+.mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08)}
+.mode-tab{padding:.6em .5em;border-radius:10px;font-weight:800;font-size:1rem;background:none;color:var(--muted);transition:background .2s,color .2s,transform .1s}
+.mode-tab:active{transform:scale(.96)}
+.mode-tab.on{background:linear-gradient(180deg,var(--gold2),var(--gold) 45%,var(--gold3));color:var(--gold-ink);box-shadow:0 3px 0 var(--gold-sh)}
+
+/* ---------- Farb-Duell: Editor ---------- */
+.ce-title{font-family:'Bungee';font-weight:400;color:var(--gold2)}
+.ce-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:16px;width:100%;max-width:1400px;padding-bottom:30px}
+.ce-item{padding:14px;display:flex;flex-direction:column;gap:10px}
+.ce-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ce-num{font-family:'Bungee';color:var(--gold);font-size:1.3rem}
+.ce-item input.ce-name,.ce-item input.ce-hint{flex:1;min-width:0;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#fff;padding:8px 12px;font-size:.95rem;outline:none}
+.ce-item input.ce-name{font-weight:800}
+.ce-item input:focus{border-color:var(--gold)}
+.ce-imgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ce-imgs figure{display:flex;flex-direction:column;gap:4px}
+.ce-imgs figcaption{font-size:.75rem;color:var(--muted)}
+.ce-imgs canvas{width:100%;height:auto;max-height:240px;object-fit:contain;border-radius:10px;background:#000;border:1px solid rgba(255,255,255,.15)}
+.ce-orig{cursor:crosshair}
+.ce-swatch{width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 10px rgba(0,0,0,.5)}
+.ce-hex{font-family:monospace;font-size:.9rem}
+.ce-tol{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);margin-left:auto}
+.ce-tol input{accent-color:var(--gold)}
+
+/* ---------- Farb-Duell: Spiel ---------- */
+#screen-color{padding:0 1.5vw 1.5vh;overflow:hidden;gap:1.2vh}
+.cg-head{display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
+.cg-round{font-family:'Bungee';color:var(--gold-ink);background:linear-gradient(180deg,var(--gold2),var(--gold3));padding:.2em .8em;border-radius:12px}
+.cg-q{font-size:clamp(1.1rem,2.4vw,2rem);font-weight:800}
+.cg-main{flex:1;min-height:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:2vw;align-items:center}
+.cg-stage{height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+#cg-canvas{max-width:100%;max-height:100%;border-radius:18px;border:3px solid var(--gold);box-shadow:0 0 50px rgba(var(--p-bright-rgb),.45),0 20px 60px rgba(0,0,0,.6);background:#000}
+.cg-panel{padding:20px;display:flex;flex-direction:column;gap:14px}
+.cg-team{text-align:center;font-weight:800;font-size:1.3rem}
+.cg-team span{color:var(--tc)}
+.cg-swatch{height:90px;border-radius:16px;border:3px solid rgba(255,255,255,.8);box-shadow:inset 0 0 20px rgba(0,0,0,.3),0 6px 24px rgba(0,0,0,.4);transition:background .05s}
+.cg-slider{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.9rem;color:var(--muted)}
+.cg-slider input{-webkit-appearance:none;appearance:none;width:100%;height:22px;border-radius:11px;border:2px solid rgba(255,255,255,.4);outline:none;cursor:pointer}
+.cg-slider input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #222;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.cg-slider input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #222}
+.cg-progress{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:.8rem}
+.cg-progress span{padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--muted);border:1px solid transparent}
+.cg-progress span.now{color:var(--tc);border-color:var(--tc)}
+.cg-progress span.done{color:var(--tc)}
+.cg-reveal{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:1.5vh;overflow:auto}
+.cg-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;width:100%}
+.cg-card{position:relative;width:clamp(180px,22vw,300px);padding:10px;border-radius:16px;background:rgba(var(--ink-rgb),.8);border:2px solid var(--tc,rgba(255,255,255,.2));
+  display:flex;flex-direction:column;gap:8px;animation:popIn .6s cubic-bezier(.2,1.6,.4,1) both;animation-delay:var(--rd,0s)}
+.cg-card canvas{width:100%;height:auto;border-radius:10px;background:#000}
+.cg-card figcaption{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:600;flex-wrap:wrap}
+.cg-card.original{border:3px solid var(--gold);box-shadow:0 0 40px rgba(var(--gold-rgb),.45);width:clamp(220px,28vw,380px)}
+.cg-card.original b{font-family:'Bungee';font-weight:400;color:var(--gold2)}
+.cg-card.win{box-shadow:0 0 0 3px var(--gold),0 0 40px rgba(var(--gold-rgb),.6);transform:scale(1.04)}
+.cg-crown{position:absolute;top:-26px;left:50%;transform:translateX(-50%);font-size:2.2rem;animation:crown 2s ease-in-out infinite}
+.cg-chip{width:22px;height:22px;border-radius:50%;border:2px solid #fff;display:inline-block}
+.cg-acc{font-family:'Bungee';color:var(--gold2);font-size:1.2rem}
+.cg-verdict{font-size:clamp(1.2rem,2.4vw,2rem);font-weight:800;text-align:center;animation:fadeIn .5s both;animation-delay:1.6s}
+@media (max-width:900px){
+  .cg-main{grid-template-columns:1fr;overflow:auto}
+  .ce-list{grid-template-columns:1fr}
+  .music-ctl input[type=range]{width:60px}
+}

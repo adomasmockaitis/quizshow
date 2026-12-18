@@ -5,6 +5,6 @@
 set -e
 cd "$(dirname "$0")/.."
 V=$(date +%Y%m%d-%H%M%S)
-sed -i -E "s/(APP_VERSION = \")[^\"]*(\")/\1$V\2/; s/(style\.css\?v=)[^\"]*/\1$V/; s/(app\.js\?v=)[^\"]*/\1$V/" index.html
+sed -i -E "s/(APP_VERSION = \")[^\"]*(\")/\1$V\2/; s/(style\.css\?v=)[^\"]*/\1$V/; s/([a-z]+\.js\?v=)[^\"]*/\1$V/g" index.html
 printf '{"v":"%s"}\n' "$V" > version.json
 echo "Version $V"

@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<script>window.APP_VERSION = "20261218-035513";</script>
-<link rel="stylesheet" href="style.css?v=20261218-035513">
+<script>window.APP_VERSION = "20261218-041451";</script>
+<link rel="stylesheet" href="style.css?v=20261218-041451">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 100'%3E%3Cpath d='M40 0 L6 56 H30 L16 100 L60 38 H36 L52 0 Z' fill='%23ffd400'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -23,6 +23,11 @@
 <div class="corner-left">
   <button class="icon-btn" id="btn-mute" title="Ton an/aus">🔊</button>
   <button class="icon-btn" id="btn-fullscreen" title="Vollbild">⛶</button>
+  <div class="music-ctl" title="Hintergrundmusik">
+    <span>🎵</span>
+    <select id="music-sel" aria-label="Hintergrundmusik"></select>
+    <input type="range" id="music-vol" min="0" max="100" aria-label="Lautstärke der Musik">
+  </div>
 </div>
 
 <header class="logo" id="logo">
@@ -47,6 +52,10 @@
       <span>🎨</span><span class="tp-name" id="tp-name"></span><div class="row" id="tp-swatches" style="gap:6px"></div>
     </div>
     <div class="panel setup">
+      <div class="mode-tabs">
+        <button class="mode-tab" data-mode="board">⚡ Quiz-Board</button>
+        <button class="mode-tab" data-mode="color">🎨 Farb-Duell</button>
+      </div>
       <h2>Wer spielt mit?</h2>
       <div class="stepper">
         <button class="step-btn" id="teams-minus">−</button>
@@ -57,6 +66,7 @@
       <button class="btn gold big" id="btn-start">⚡ Spiel starten</button>
       <div class="row">
         <button class="btn ghost" id="btn-resume" hidden>▶ Spiel fortsetzen</button>
+        <button class="btn ghost" id="btn-resume-color" hidden>▶ Farb-Duell fortsetzen</button>
         <button class="btn ghost" id="btn-edit">✏️ Fragen bearbeiten</button>
       </div>
       <p class="hint" id="setup-hint"></p>
@@ -91,12 +101,41 @@
   <!-- BOARD -->
   <section class="screen" id="screen-board">
     <div class="board-tools">
+      <button class="btn ghost sm" id="btn-menu">🏠 Menü</button>
       <button class="btn ghost sm" id="btn-adjust">± Punkte korrigieren</button>
       <button class="btn ghost sm" id="btn-skip">⏭ Team überspringen</button>
       <button class="btn danger sm" id="btn-end">🏁 Spiel beenden</button>
     </div>
     <div id="board" class="board"></div>
     <div id="scoreboard" class="scoreboard"></div>
+  </section>
+  <!-- FARB-DUELL: EDITOR -->
+  <section class="screen" id="screen-color-editor">
+    <div class="editor-bar panel">
+      <b class="ce-title">🎨 Farb-Duell – Bilder</b>
+      <button class="btn ghost sm" id="ce-add">＋ Bild hinzufügen</button>
+      <button class="btn ghost sm" id="ce-reset">↺ Beispiele</button>
+      <button class="btn gold" id="ce-done">✔ Fertig</button>
+    </div>
+    <p class="hint center">So geht's: Bild hochladen (Logo, Cartoon-Figur …) → im <b>linken</b> Bild auf die Farbe tippen, die erraten werden soll → mit <b>Toleranz</b> einstellen, wie viel davon grau wird. Rechts siehst du, was die Spieler sehen.</p>
+    <div id="ce-list" class="ce-list"></div>
+    <input type="file" id="ce-file" accept="image/*" hidden>
+  </section>
+
+  <!-- FARB-DUELL: SPIEL -->
+  <section class="screen" id="screen-color">
+    <div class="board-tools">
+      <button class="btn ghost sm" id="cg-menu">🏠 Menü</button>
+      <button class="btn ghost sm" id="cg-skip">⏭ Team überspringen</button>
+      <button class="btn danger sm" id="cg-end">🏁 Spiel beenden</button>
+    </div>
+    <div class="cg-head"><span id="cg-round" class="cg-round"></span><span id="cg-q" class="cg-q"></span></div>
+    <div class="cg-main" id="cg-main">
+      <div class="cg-stage"><canvas id="cg-canvas"></canvas></div>
+      <div class="cg-panel panel" id="cg-panel"></div>
+    </div>
+    <div class="cg-reveal" id="cg-reveal" hidden></div>
+    <div id="cg-scores" class="scoreboard"></div>
   </section>
 </main>
 
@@ -150,6 +189,7 @@
   </div>
 </div>
 
-<script src="app.js?v=20261218-035513"></script>
+<script src="app.js?v=20261218-041451"></script>
+<script src="color.js?v=20261218-041451"></script>
 </body>
 </html>
