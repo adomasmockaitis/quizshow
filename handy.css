@@ -1,62 +1,99 @@
-/* Handy-Steuerung – baut auf style.css (Farben/Themen) auf */
-body.phone{overflow-y:auto;overflow-x:hidden;min-height:100%;height:auto;padding:0 14px 30px;align-items:stretch;user-select:none;-webkit-user-select:none}
+/* Handy-Steuerung – baut auf style.css (Farben/Themen) auf.
+   Ziel: alles passt auf einen Bildschirm, ohne Scrollen. Hauptknöpfe unten (Daumenbereich). */
+html{height:100%}
+body.phone{height:100vh;height:100dvh;overflow:hidden;
+  padding:env(safe-area-inset-top) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  align-items:stretch;user-select:none;-webkit-user-select:none}
 .phone .bg{position:fixed}
-.ph-top{display:flex;align-items:center;justify-content:space-between;padding:12px 2px 8px;gap:10px}
-.ph-brand{font-family:'Bungee';font-size:1.3rem;color:var(--gold);text-shadow:0 0 12px rgba(var(--gold-rgb),.5)}
+.ph-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:10px 0 8px;gap:10px}
+.ph-brand{font-family:'Bungee';font-size:1.2rem;color:var(--gold);text-shadow:0 0 12px rgba(var(--gold-rgb),.5);white-space:nowrap}
 .ph-brand span{color:#ffd400}
 .ph-langs{display:flex;gap:4px}
-.ph-langs button{padding:5px 8px;border-radius:8px;font-weight:800;font-size:.75rem;background:rgba(255,255,255,.08);color:var(--muted)}
+.ph-langs button{min-width:44px;min-height:36px;padding:4px 6px;border-radius:10px;font-weight:800;font-size:.8rem;background:rgba(255,255,255,.08);color:var(--muted)}
 .ph-langs button.on{background:var(--gold);color:var(--gold-ink)}
-.ph-status{text-align:center;font-weight:700;padding:8px;border-radius:10px;background:rgba(255,180,0,.15);color:#ffd27a;margin-bottom:8px}
-.ph-screen{display:flex;flex-direction:column;gap:14px;flex:1}
-.ph-card{padding:22px;display:flex;flex-direction:column;gap:14px;text-align:center;margin-top:6vh}
-.ph-card h2{font-family:'Bungee';font-weight:400;color:var(--gold2);font-size:1.3rem}
+.ph-status{flex:none;text-align:center;font-weight:700;padding:8px;border-radius:10px;background:rgba(255,180,0,.15);color:#ffd27a;margin-bottom:8px}
+
+/* Jede Ansicht füllt den Rest des Bildschirms */
+.ph-screen{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.ph-card{padding:20px;display:flex;flex-direction:column;gap:14px;text-align:center;margin:auto 0;max-height:100%;min-height:0}
+.ph-card h2{font-family:'Bungee';font-weight:400;color:var(--gold2);font-size:1.25rem;flex:none}
 .ph-code-in{font-family:'Bungee';font-size:2.6rem;text-align:center;letter-spacing:.25em;text-transform:uppercase;width:100%;
   background:rgba(0,0,0,.4);border:2px solid rgba(var(--gold-rgb),.5);border-radius:16px;color:var(--gold2);padding:10px;outline:none}
 .ph-code-in::placeholder{font-family:'Poppins';font-size:1rem;letter-spacing:0;color:var(--muted)}
 .ph-err{color:#ff8a8a;font-weight:700}
-.ph-teams{display:flex;flex-direction:column;gap:10px}
-.ph-team{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;font-weight:800;font-size:1.15rem;text-align:left;
-  background:rgba(0,0,0,.35);border:2px solid var(--tc);color:var(--tc);box-shadow:0 0 14px rgba(0,0,0,.4)}
-.ph-team span{font-size:1.8rem}
+
+/* Team wählen: Liste passt sich der Höhe an */
+.ph-teams{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+.ph-team{flex:none;display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;border-radius:16px;font-weight:800;font-size:1.1rem;text-align:left;
+  background:rgba(0,0,0,.35);border:2px solid var(--tc);color:var(--tc);box-shadow:0 0 14px rgba(0,0,0,.4);overflow-wrap:anywhere}
+.ph-team span{font-size:1.6rem}
 .ph-team:active{transform:scale(.97)}
-.ph-me{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:rgba(0,0,0,.35);border:2px solid var(--tc)}
-.ph-me .e{font-size:1.8rem}
-.ph-me b{flex:1;color:var(--tc);font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ph-me .s{font-family:'Bungee';font-size:1.5rem;color:#fff}
-.ph-body{display:flex;flex-direction:column;gap:12px;min-height:50vh}
-.ph-msg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px 10px;animation:fadeIn .3s}
+
+/* Eigene Team-Leiste mit Team-wechseln-Knopf */
+.ph-me{flex:none;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:16px;background:rgba(0,0,0,.35);border:2px solid var(--tc)}
+.ph-me .e{font-size:1.6rem}
+.ph-me b{flex:1;min-width:0;color:var(--tc);font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-me .s{font-family:'Bungee';font-size:1.4rem;color:#fff}
+.ph-switch{flex:none;width:44px;height:44px;border-radius:12px;font-size:1.2rem;background:rgba(255,255,255,.08);color:var(--muted)}
+.ph-switch:active{transform:scale(.92)}
+
+/* Inhalt: füllt die Höhe, Hauptknopf sitzt unten */
+.ph-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.ph-body > .btn.big{margin-top:auto;flex:none}
+.ph-msg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:10px;animation:fadeIn .3s;min-height:0}
 .ph-msg .i{font-size:3.5rem}
-.ph-msg .t{font-size:1.3rem;font-weight:800}
-.ph-msg .s{color:var(--muted);font-weight:600}
-.ph-big-title{font-family:'Bungee';font-size:1.3rem;color:var(--gold2);text-align:center}
-.ph-sub{text-align:center;font-weight:700;color:var(--muted)}
-.ph-q{text-align:center;font-weight:800;font-size:1.15rem}
-.ph-label{text-align:center;font-weight:700;color:var(--muted)}
-.ph-board{display:grid;gap:5px}
-.ph-cat{font-size:.55rem;font-weight:800;text-align:center;color:var(--gold2);overflow:hidden;text-overflow:ellipsis;display:flex;align-items:end;justify-content:center;line-height:1.1;min-height:2.2em;word-break:break-word}
-.ph-tile{aspect-ratio:1/1;border-radius:8px;font-family:'Bungee';font-size:clamp(.6rem,3.2vw,1rem);color:var(--gold);
+.ph-msg .t{font-size:1.25rem;font-weight:800}
+.ph-msg .s{color:var(--muted);font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical}
+.ph-big-title{flex:none;font-family:'Bungee';font-size:1.2rem;color:var(--gold2);text-align:center}
+.ph-sub{flex:none;text-align:center;font-weight:700;color:var(--muted)}
+.ph-q{flex:none;text-align:center;font-weight:800;font-size:1.05rem;line-height:1.3;max-height:5.3em;overflow:hidden}
+.ph-label{flex:none;text-align:center;font-weight:700;color:var(--muted)}
+
+/* Spielbrett: im Hochformat Kategorien als Zeilen – passt ohne Scrollen */
+.ph-board{flex:1;min-height:0;display:grid;gap:5px;
+  grid-template-columns:minmax(0,1.9fr) repeat(var(--nq),minmax(0,1fr));grid-template-rows:repeat(var(--nc),minmax(0,64px));align-content:center}
+.ph-cat{grid-column:1;grid-row:var(--r);display:flex;align-items:center;padding:0 6px;border-radius:8px;
+  font-family:'Bungee';font-size:.62rem;line-height:1.15;color:var(--gold2);background:rgba(0,0,0,.35);border:1px solid rgba(var(--gold-rgb),.4);
+  overflow:hidden;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}
+.ph-tile{grid-column:var(--q);grid-row:var(--r);min-height:0;border-radius:8px;font-family:'Bungee';font-size:clamp(.7rem,3.4vw,1.05rem);color:var(--gold);
   background:linear-gradient(160deg,var(--p-light),var(--p-main) 60%,var(--p-dark));box-shadow:inset 0 0 0 1px rgba(var(--gold-rgb),.4),0 3px 0 var(--p-shadow)}
 .ph-tile:active{transform:translateY(2px)}
 .ph-tile[disabled]{opacity:.2;box-shadow:none}
-.ph-buzz{margin:4vh auto;width:min(70vw,300px);aspect-ratio:1/1;border-radius:50%;font-family:'Bungee';font-size:2.4rem;color:#fff;
+@media (orientation:landscape){
+  .ph-board{grid-template-columns:repeat(var(--nc),minmax(0,1fr));grid-template-rows:auto repeat(var(--nq),minmax(0,1fr))}
+  .ph-cat{grid-column:var(--r);grid-row:1;justify-content:center;text-align:center;min-height:2.4em;padding:2px}
+  .ph-tile{grid-column:var(--r);grid-row:var(--q)}
+}
+
+/* Buzzer füllt den freien Platz */
+.ph-buzz{flex:none;margin:auto;width:min(68vw,42dvh,300px);aspect-ratio:1/1;border-radius:50%;font-family:'Bungee';font-size:clamp(1.6rem,9vw,2.4rem);color:#fff;
   background:radial-gradient(circle at 35% 30%,#ff7a8a,#e11d48 55%,#7f0b25);box-shadow:0 12px 0 #5a0718,0 0 0 8px var(--tc),0 0 60px rgba(225,29,72,.7);
   animation:pulse 1.2s ease-in-out infinite}
 .ph-buzz:active{transform:translateY(10px);box-shadow:0 2px 0 #5a0718,0 0 0 8px var(--tc),0 0 80px rgba(225,29,72,.9)}
 @keyframes pulse{50%{box-shadow:0 12px 0 #5a0718,0 0 0 14px var(--tc),0 0 90px rgba(225,29,72,.9)}}
-.ph-stage{display:flex;justify-content:center}
-#pc{max-width:100%;max-height:36vh;border-radius:12px;border:2px solid var(--gold);background:#000}
-.ph-swatch{height:56px}
-.ph-wager{text-align:center}
+
+/* Farbrätsel: Bild schrumpft, Regler und Knopf bleiben sichtbar */
+.ph-stage{flex:1 1 0;min-height:70px;position:relative}
+#pc{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:12px;border:2px solid var(--gold);background:#000}
+.ph-swatch{flex:none;height:40px;border-radius:12px}
+.ph-body .cg-slider{flex:none;gap:4px;font-size:.85rem}
+.ph-body .cg-slider input{height:26px;border-radius:13px}
+
+/* Finale */
+.ph-wager{flex:none;text-align:center}
 .ph-wager b{font-family:'Bungee';font-size:3rem;color:var(--gold2)}
 .ph-wager small{color:var(--muted);font-weight:700;margin-left:6px}
-#wr{width:100%;accent-color:var(--gold);height:30px}
-.ph-text{width:100%;font-size:1.2rem;padding:14px;border-radius:14px;background:rgba(0,0,0,.4);border:2px solid rgba(var(--gold-rgb),.5);color:#fff;outline:none}
-.ph-switch{align-self:center;color:var(--muted);text-decoration:underline;background:none;font-size:.85rem;margin-top:10px}
+#wr{flex:none;width:100%;accent-color:var(--gold);height:44px}
+.ph-text{flex:none;width:100%;font-size:1.2rem;padding:14px;border-radius:14px;background:rgba(0,0,0,.4);border:2px solid rgba(var(--gold-rgb),.5);color:#fff;outline:none}
+
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}}
-.ph-board-wrap{overflow-x:auto;margin:0 -4px;padding:0 4px 6px}
-.ph-cat{font-size:.7rem}
-.ph-langs button{min-width:40px;min-height:36px}
-.ph-buzz{width:min(68vw,45vh,300px);font-size:clamp(1.6rem,9vw,2.4rem)}
 .ph-text,.ph-code-in{user-select:text;-webkit-user-select:text}
-.ph-team,.ph-me b{overflow-wrap:anywhere}
+
+/* Sehr niedrige Bildschirme (kleine Handys, Querformat) */
+@media (max-height:600px){
+  .ph-top{padding:6px 0 4px}
+  .ph-msg .i{font-size:2.4rem}
+  .ph-wager b{font-size:2.2rem}
+  .btn.big{font-size:1.15rem;padding:.6em 1.5em}
+  .ph-swatch{height:28px}
+}

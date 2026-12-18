@@ -30,7 +30,7 @@ I18N.lt = {
 
   'store.full': 'Atmintis pilna – naudok mažesnius arba mažiau paveikslėlių.', 'store.fail': 'Nepavyko išsaugoti (pilna atmintis?).',
 
-  'b.menu': '🏠 Meniu', 'b.adjust': '± Koreguoti taškus', 'b.skip': '⏭ Praleisti komandą', 'b.end': '🏁 Baigti žaidimą',
+  'b.more': 'Žaidimo meniu', 'b.menu': '🏠 Meniu', 'b.adjust': '± Koreguoti taškus', 'b.skip': '⏭ Praleisti komandą', 'b.end': '🏁 Baigti žaidimą',
   'b.endAsk': 'Tikrai baigti žaidimą ir išrinkti nugalėtoją?', 'b.turnNow': 'Dabar eilė', 'b.whoStarts': 'Kas pradeda?',
   'b.starts': '🎉 Pradeda 🎉', 'b.onTurn': 'JŪSŲ EILĖ',
   'b.running': 'Dar vyksta pradėtas žaidimas. Pradėti naują ir ištrinti seną?',

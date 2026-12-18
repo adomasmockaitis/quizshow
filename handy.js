@@ -45,7 +45,7 @@ async function join(c) {
 }
 $('#join').onclick = () => join($('#code').value);
 $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') join($('#code').value); });
-$('#switch').onclick = () => { team = null; localStorage.removeItem('qs-phone-team-' + code); link.setInfo({ team: null, lang: LANG }); viewKey = ''; render(); };
+$('#me').onclick = e => { if (!e.target.closest('#switch')) return; team = null; localStorage.removeItem('qs-phone-team-' + code); link.setInfo({ team: null, lang: LANG }); viewKey = ''; render(); };
 $('#teams').onclick = e => {
   const b = e.target.closest('[data-team]'); if (!b) return;
   team = +b.dataset.team; localStorage.setItem('qs-phone-team-' + code, team);
@@ -64,7 +64,7 @@ function render() {
   view('v-main');
   const me = st.teams[team];
   $('#me').style.setProperty('--tc', col(me.color));
-  $('#me').innerHTML = `<span class="e">${esc(me.emoji)}</span><b>${esc(me.name)}</b><span class="s">${num(me.score)}</span>`;
+  $('#me').innerHTML = `<span class="e">${esc(me.emoji)}</span><b>${esc(me.name)}</b><span class="s">${num(me.score)}</span><button class="ph-switch" id="switch" title="${esc(t('h.changeTeam'))}" aria-label="${esc(t('h.changeTeam'))}">⇄</button>`;
 
   // Welche Ansicht? Nur neu aufbauen, wenn sie sich ändert (sonst springen die Regler zurück)
   let k, html;
@@ -122,10 +122,10 @@ function render() {
     const mine = st.turn === team && !st.rolling;
     k = 'b' + mine + JSON.stringify(st.board.map(c => c.tiles.map(x => x[1] ? 1 : 0)));
     html = mine ? `<div class="ph-big-title">${t('h.yourPick')}</div>
-      <div class="ph-board-wrap"><div class="ph-board" style="grid-template-columns:repeat(${st.board.length},minmax(52px,1fr))">
-        ${st.board.map(c => `<div class="ph-cat">${esc(c.name)}</div>`).join('')}
-        ${st.board[0].tiles.map((_, qi) => st.board.map((c, ci) => `<button class="ph-tile" data-c="${ci}" data-q="${qi}" ${c.tiles[qi][1] ? 'disabled' : ''}>${c.tiles[qi][1] ? '' : num(c.tiles[qi][0])}</button>`).join('')).join('')}
-      </div></div>`
+      <div class="ph-board" style="--nc:${st.board.length};--nq:${st.board[0].tiles.length}">
+        ${st.board.map((c, ci) => `<div class="ph-cat" lang="${LANG}" style="--r:${ci + 1}">${esc(c.name)}</div>`).join('')}
+        ${st.board.map((c, ci) => c.tiles.map((x, qi) => `<button class="ph-tile" data-c="${ci}" data-q="${qi}" style="--r:${ci + 1};--q:${qi + 2}" ${x[1] ? 'disabled' : ''}>${x[1] ? '' : num(x[0])}</button>`).join('')).join('')}
+      </div>`
       : msg('👀', t('h.otherPick', { team: esc(st.teams[st.turn].emoji) + ' ' + esc(st.teams[st.turn].name) }));
   }
   else { k = 'wait'; html = msg('⏳', t('h.wait')); }

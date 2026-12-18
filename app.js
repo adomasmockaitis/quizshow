@@ -437,13 +437,12 @@ const isJoker = (c, q) => !!game?.jokers?.includes(key(c, q));
 const ptsOf = (c, q) => config.categories[c].questions[q].points * (isJoker(c, q) ? 2 : 1);
 function renderBoard(pop) {
   const cats = config.categories, nq = qCount(), b = $('#board');
-  b.style.gridTemplateColumns = `repeat(${cats.length}, 1fr)`;
-  b.style.gridTemplateRows = `minmax(0,.75fr) repeat(${nq}, minmax(0,1fr))`;
-  let html = cats.map((c, ci) => `<div class="cat-head" style="--pd:${ci * .05}s">${esc(c.name)}</div>`).join('');
+  b.style.setProperty('--nc', cats.length); b.style.setProperty('--nq', nq);
+  let html = cats.map((c, ci) => `<div class="cat-head" lang="${LANG}" style="--pd:${ci * .05}s;--r:${ci + 1}">${esc(c.name)}</div>`).join('');
   for (let qi = 0; qi < nq; qi++) {
     cats.forEach((c, ci) => {
       const used = game.used[key(ci, qi)], jk = used && isJoker(ci, qi);
-      html += `<button class="tile${used ? ' used' : ''}${jk ? ' joker-used' : ''}" data-c="${ci}" data-q="${qi}" style="--pd:${.25 + (ci + qi) * .05}s;--d:${(ci * 0.7 + qi * 1.3) % 7}s" ${used ? 'disabled' : ''}>${c.questions[qi].points}</button>`;
+      html += `<button class="tile${used ? ' used' : ''}${jk ? ' joker-used' : ''}" data-c="${ci}" data-q="${qi}" style="--pd:${.25 + (ci + qi) * .05}s;--d:${(ci * 0.7 + qi * 1.3) % 7}s;--r:${ci + 1};--q:${qi + 2}" ${used ? 'disabled' : ''}>${c.questions[qi].points}</button>`;
     });
   }
   b.innerHTML = html;
@@ -839,6 +838,14 @@ const muteBtn = $('#btn-mute');
 const setMuteIcon = () => muteBtn.textContent = SFX.muted ? '🔇' : '🔊';
 Music.el.muted = SFX.muted;
 muteBtn.onclick = () => { SFX.muted = !SFX.muted; Music.el.muted = SFX.muted; localStorage.setItem('qd-muted', SFX.muted ? '1' : '0'); setMuteIcon(); SFX.pop(); };
+// Vollbild gibt es z. B. auf dem iPhone nicht: Knopf dann ausblenden
+if (!document.fullscreenEnabled) $('#btn-fullscreen').hidden = true;
+// ⋯-Menü (nur auf schmalen Bildschirmen sichtbar): öffnen/schließen
+const moreBtn = $('#btn-more'), tools = $('#board-tools');
+const setMore = open => { tools.classList.toggle('open', open); moreBtn.setAttribute('aria-expanded', open); };
+moreBtn.onclick = e => { e.stopPropagation(); setMore(!tools.classList.contains('open')); };
+tools.addEventListener('click', () => setMore(false));
+document.addEventListener('click', e => { if (!e.target.closest('.top-right')) setMore(false); });
 $('#btn-fullscreen').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.();

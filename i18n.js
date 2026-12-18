@@ -41,7 +41,7 @@ I18N.de = {
 
   'store.full': 'Speicher voll – bitte kleinere oder weniger Bilder verwenden.', 'store.fail': 'Speichern fehlgeschlagen (Speicher voll?).',
 
-  'b.menu': '🏠 Menü', 'b.adjust': '± Punkte korrigieren', 'b.skip': '⏭ Team überspringen', 'b.end': '🏁 Spiel beenden',
+  'b.more': 'Spiel-Menü', 'b.menu': '🏠 Menü', 'b.adjust': '± Punkte korrigieren', 'b.skip': '⏭ Team überspringen', 'b.end': '🏁 Spiel beenden',
   'b.endAsk': 'Spiel wirklich beenden und den Sieger auswerten?', 'b.turnNow': 'Jetzt dran', 'b.whoStarts': 'Wer fängt an?',
   'b.starts': '🎉 Es beginnt 🎉', 'b.onTurn': 'AM ZUG',
   'b.running': 'Es gibt noch ein laufendes Spiel. Neues Spiel starten und das alte verwerfen?',

@@ -30,7 +30,7 @@ I18N.en = {
 
   'store.full': 'Storage full – please use smaller or fewer images.', 'store.fail': 'Failed to save (storage full?).',
 
-  'b.menu': '🏠 Menu', 'b.adjust': '± Adjust points', 'b.skip': '⏭ Skip team', 'b.end': '🏁 End game',
+  'b.more': 'Game menu', 'b.menu': '🏠 Menu', 'b.adjust': '± Adjust points', 'b.skip': '⏭ Skip team', 'b.end': '🏁 End game',
   'b.endAsk': 'End the game now and crown the winner?', 'b.turnNow': 'Up now', 'b.whoStarts': 'Who goes first?',
   'b.starts': '🎉 Starting first 🎉', 'b.onTurn': 'YOUR TURN',
   'b.running': 'There\'s still a game in progress. Start a new one and discard the old?',

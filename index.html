@@ -2,13 +2,13 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quizshow</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<script>window.APP_VERSION = "20261218-051301";</script>
-<link rel="stylesheet" href="style.css?v=20261218-051301">
+<script>window.APP_VERSION = "20261218-143259";</script>
+<link rel="stylesheet" href="style.css?v=20261218-143259">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 100'%3E%3Cpath d='M40 0 L6 56 H30 L16 100 L60 38 H36 L52 0 Z' fill='%23ffd400'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -19,7 +19,8 @@
   <canvas id="sparkles"></canvas>
 </div>
 
-<!-- Ecken-Buttons -->
+<!-- Obere Leiste: links Werkzeuge, Mitte Logo, rechts Spiel-Knöpfe -->
+<div class="topbar">
 <div class="corner-left">
   <button class="icon-btn" id="btn-settings" data-i18n-title="ui.settings">⚙️</button>
   <button class="icon-btn" id="btn-guide" data-i18n-title="ui.guide">❓</button>
@@ -47,6 +48,16 @@
   </svg>
   <span class="logo-word">SHOW</span>
 </header>
+<div class="top-right">
+  <button class="icon-btn" id="btn-more" data-i18n-title="b.more" aria-expanded="false">⋯</button>
+  <div class="board-tools" id="board-tools">
+    <button class="btn ghost sm" id="btn-menu" data-i18n="b.menu"></button>
+    <button class="btn ghost sm" id="btn-adjust" data-i18n="b.adjust"></button>
+    <button class="btn ghost sm" id="btn-skip" data-i18n="b.skip"></button>
+    <button class="btn danger sm" id="btn-end" data-i18n="b.end"></button>
+  </div>
+</div>
+</div>
 
 <main>
   <!-- SETUP -->
@@ -97,12 +108,6 @@
 
   <!-- BOARD -->
   <section class="screen" id="screen-board">
-    <div class="board-tools">
-      <button class="btn ghost sm" id="btn-menu" data-i18n="b.menu"></button>
-      <button class="btn ghost sm" id="btn-adjust" data-i18n="b.adjust"></button>
-      <button class="btn ghost sm" id="btn-skip" data-i18n="b.skip"></button>
-      <button class="btn danger sm" id="btn-end" data-i18n="b.end"></button>
-    </div>
     <div id="board" class="board"></div>
     <div id="scoreboard" class="scoreboard"></div>
   </section>
@@ -227,15 +232,15 @@
   </div>
 </div>
 
-<script src="i18n.js?v=20261218-051301"></script>
-<script src="examples.js?v=20261218-051301"></script>
-<script src="lang-en.js?v=20261218-051301"></script>
-<script src="guide.js?v=20261218-051301"></script>
-<script src="lang-lt.js?v=20261218-051301"></script>
-<script src="firebase-config.js?v=20261218-051301"></script>
-<script src="net.js?v=20261218-051301"></script>
-<script src="color.js?v=20261218-051301"></script>
-<script src="fx.js?v=20261218-051301"></script>
-<script src="app.js?v=20261218-051301"></script>
+<script src="i18n.js?v=20261218-143259"></script>
+<script src="examples.js?v=20261218-143259"></script>
+<script src="lang-en.js?v=20261218-143259"></script>
+<script src="guide.js?v=20261218-143259"></script>
+<script src="lang-lt.js?v=20261218-143259"></script>
+<script src="firebase-config.js?v=20261218-143259"></script>
+<script src="net.js?v=20261218-143259"></script>
+<script src="color.js?v=20261218-143259"></script>
+<script src="fx.js?v=20261218-143259"></script>
+<script src="app.js?v=20261218-143259"></script>
 </body>
 </html>
