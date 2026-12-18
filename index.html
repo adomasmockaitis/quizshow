@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<script>window.APP_VERSION = "20261218-143259";</script>
-<link rel="stylesheet" href="style.css?v=20261218-143259">
+<script>window.APP_VERSION = "20261218-150626";</script>
+<link rel="stylesheet" href="style.css?v=20261218-150626">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 100'%3E%3Cpath d='M40 0 L6 56 H30 L16 100 L60 38 H36 L52 0 Z' fill='%23ffd400'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -54,14 +54,53 @@
     <button class="btn ghost sm" id="btn-menu" data-i18n="b.menu"></button>
     <button class="btn ghost sm" id="btn-adjust" data-i18n="b.adjust"></button>
     <button class="btn ghost sm" id="btn-skip" data-i18n="b.skip"></button>
+    <button class="btn ghost sm" id="btn-undo" data-i18n="b.undo"></button>
     <button class="btn danger sm" id="btn-end" data-i18n="b.end"></button>
   </div>
 </div>
 </div>
 
 <main>
-  <!-- SETUP -->
-  <section class="screen active" id="screen-setup">
+  <!-- HAUPTMENÜ -->
+  <section class="screen active" id="screen-home">
+    <div class="panel home">
+      <button class="btn gold big home-main" id="home-new" data-i18n="home.new"></button>
+      <button class="btn ghost big home-resume" id="home-resume" data-i18n="setup.resume" hidden></button>
+      <div class="home-grid">
+        <button class="btn ghost" id="home-edit" data-i18n="setup.edit"></button>
+        <button class="btn ghost" id="home-settings" data-i18n="home.settings"></button>
+        <button class="btn ghost" id="home-guide" data-i18n="setup.guide"></button>
+      </div>
+      <p class="hint" id="home-hint"></p>
+      <button class="btn link home-local" id="home-local" data-i18n="home.local"></button>
+    </div>
+  </section>
+
+  <!-- LOBBY: QR-Code, Leiter, Teams (wie bei Kahoot) -->
+  <section class="screen" id="screen-lobby">
+    <div class="lobby">
+      <div class="panel lobby-join">
+        <h2 data-i18n="lobby.join"></h2>
+        <div class="lobby-qr" id="lobby-qr"></div>
+        <div class="lobby-code" id="lobby-code"></div>
+        <a class="ph-link" id="lobby-link" target="_blank" rel="noopener"></a>
+        <p class="set-hint warn" id="lobby-local" data-i18n="p.local" hidden></p>
+      </div>
+      <div class="panel lobby-side">
+        <div class="lobby-lead" id="lobby-lead"></div>
+        <h3 data-i18n="lobby.teams"></h3>
+        <div class="lobby-teams" id="lobby-teams"></div>
+        <p class="lobby-hint" id="lobby-hint"></p>
+        <div class="row">
+          <button class="btn ghost sm" id="lobby-back" data-i18n="lobby.back"></button>
+          <button class="btn ghost sm" id="lobby-newcode" data-i18n="p.newCode"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETUP (Notfall-Modus ohne Handys) -->
+  <section class="screen" id="screen-setup">
     <div class="panel setup">
       <h2 data-i18n="setup.who"></h2>
       <div class="stepper">
@@ -71,13 +110,8 @@
       </div>
       <div id="team-names" class="team-names"></div>
       <button class="btn gold big" id="btn-start" data-i18n="setup.start"></button>
-      <div class="row">
-        <button class="btn ghost" id="btn-resume" hidden data-i18n="setup.resume"></button>
-        <button class="btn ghost" id="btn-edit" data-i18n="setup.edit"></button>
-        <button class="btn ghost" id="btn-phones" data-i18n="setup.phones"></button>
-        <button class="btn ghost" id="btn-guide2" data-i18n="setup.guide"></button>
-      </div>
-      <p class="hint" id="setup-hint"></p>
+      <p class="hint" data-i18n="setup.localHint"></p>
+      <button class="btn link" id="btn-setup-back" data-i18n="lobby.back"></button>
     </div>
   </section>
 
@@ -213,6 +247,7 @@
       <button class="btn ghost" id="dialog-no" data-i18n="d.cancel"></button>
       <button class="btn gold" id="dialog-yes" data-i18n="d.ok"></button>
     </div>
+    <button class="btn link" id="dialog-x" data-i18n="d.cancel" hidden></button>
   </div>
 </div>
 
@@ -232,15 +267,15 @@
   </div>
 </div>
 
-<script src="i18n.js?v=20261218-143259"></script>
-<script src="examples.js?v=20261218-143259"></script>
-<script src="lang-en.js?v=20261218-143259"></script>
-<script src="guide.js?v=20261218-143259"></script>
-<script src="lang-lt.js?v=20261218-143259"></script>
-<script src="firebase-config.js?v=20261218-143259"></script>
-<script src="net.js?v=20261218-143259"></script>
-<script src="color.js?v=20261218-143259"></script>
-<script src="fx.js?v=20261218-143259"></script>
-<script src="app.js?v=20261218-143259"></script>
+<script src="i18n.js?v=20261218-150626"></script>
+<script src="examples.js?v=20261218-150626"></script>
+<script src="lang-en.js?v=20261218-150626"></script>
+<script src="guide.js?v=20261218-150626"></script>
+<script src="lang-lt.js?v=20261218-150626"></script>
+<script src="firebase-config.js?v=20261218-150626"></script>
+<script src="net.js?v=20261218-150626"></script>
+<script src="color.js?v=20261218-150626"></script>
+<script src="fx.js?v=20261218-150626"></script>
+<script src="app.js?v=20261218-150626"></script>
 </body>
 </html>

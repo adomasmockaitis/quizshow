@@ -33,15 +33,21 @@ function defaultConfig() {
 }
 
 /* ---------- Eigener Dialog statt confirm/alert ---------- */
-function ask(text, okOnly = false) {
+/* labels = [Text für Ja, Text für Nein]: dann gibt es zusätzlich „Abbrechen“ (Ergebnis null) */
+function ask(text, okOnly = false, labels = null) {
   return new Promise(res => {
     const d = $('#dialog');
     $('#dialog-text').textContent = text;
     $('#dialog-no').hidden = okOnly;
+    $('#dialog-yes').textContent = labels ? labels[0] : t('d.ok');
+    $('#dialog-no').textContent = labels ? labels[1] : t('d.cancel');
+    $('#dialog-x').hidden = !labels;
     d.hidden = false;
-    const done = v => { d.hidden = true; $('#dialog-yes').onclick = $('#dialog-no').onclick = null; res(v); };
+    const done = v => { d.hidden = true; $('#dialog-yes').onclick = $('#dialog-no').onclick = $('#dialog-x').onclick = null; ask.close = null; res(v); };
+    ask.close = () => done(labels ? null : false);
     $('#dialog-yes').onclick = () => done(true);
     $('#dialog-no').onclick = () => done(false);
+    $('#dialog-x').onclick = () => done(null);
   });
 }
 const notify = text => ask(text, true);
@@ -173,15 +179,54 @@ let game = null;            // {teams:[{name,emoji,score}], used:{}, turn, cur, 
 let teamNames = JSON.parse(localStorage.getItem('qd-names') || 'null') || [t('setup.teamPh', { n: 1 }), t('setup.teamPh', { n: 2 })];
 let teamEmojis = JSON.parse(localStorage.getItem('qd-emojis') || 'null') || [];
 const emojiOf = i => teamEmojis[i] || EMOJIS[i % EMOJIS.length];
-let screen = 'screen-setup';
+let screen = 'screen-home';
 const Room = { link: null, code: null, clients: {} };   // Handy-Verbindung (siehe unten)
+/* Spielmodus: 'lead' = Leiter-Handy steuert, Fernseher zeigt nur an; 'local' = Notfall, alles am Laptop */
+let mode = 'lead';
+const Lobby = { teams: JSON.parse(localStorage.getItem('qs-lobby') || '[]'), lead: localStorage.getItem('qs-lead') || null };
+const saveLobby = () => { localStorage.setItem('qs-lobby', JSON.stringify(Lobby.teams)); if (Lobby.lead) localStorage.setItem('qs-lead', Lobby.lead); else localStorage.removeItem('qs-lead'); };
+const ledGame = () => game?.mode === 'lead';
+const leadOnline = () => !!(Lobby.lead && Room.clients[Lobby.lead]);
+/* Fernseher gesperrt, solange das Leiter-Handy verbunden ist. Fällt es aus, geht die Steuerung am Laptop wieder (Notfall). */
+const ledLock = () => ledGame() && leadOnline();
+let lockWas = null;
+function checkLock() {
+  const now = ledLock();
+  document.body.classList.toggle('led', screen === 'screen-board' && now);
+  if (lockWas !== null && now !== lockWas && game && !$('#qmodal').hidden) { if (game.final) renderFinal(); else if (game.cur) renderQ(); }
+  lockWas = now;
+}
+/* Rückgängig: Schnappschüsse des Spielstands vor jeder Wertung */
+const Undo = {
+  stack: [],
+  push() { if (!game) return; this.stack.push(JSON.stringify(game)); if (this.stack.length > 30) this.stack.shift(); },
+  clear() { this.stack = []; },
+  pop() {
+    const s = this.stack.pop(); if (!s) return;
+    game = JSON.parse(s); rolling = false;
+    clearTimeout(announce.t); $('#overlay').hidden = true;
+    if (!$('#winner').hidden) { Fireworks.stop(); $('#winner').hidden = true; }
+    saveGame(); renderAll(); SFX.pop();
+  },
+};
 
 /* ---------- Screens ---------- */
 function show(id) {
   screen = id;
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   document.body.classList.toggle('in-game', id === 'screen-board');
+  checkLock();
+  if (id === 'screen-home') renderHome();
+  if (id === 'screen-lobby') renderLobby();
   sync();
+}
+/* Fernseher-Anzeige komplett aus dem Spielstand neu aufbauen (nach Rückgängig/Fortsetzen) */
+function renderAll() {
+  show('screen-board'); renderBoard(false); renderScores();
+  if (game.finished) { showWinner(true); return; }
+  if (game.final) { openModal(); renderFinal(); }
+  else if (game.cur) { openModal(); renderQ(); }
+  else closeModal();
 }
 
 /* ============================================================
@@ -191,12 +236,21 @@ function renderSetup() {
   $('#team-count').textContent = teamNames.length;
   $('#team-names').innerHTML = teamNames.map((n, i) =>
     `<label class="team-input" style="--tc:${TEAM_COLORS[i]}"><button type="button" class="emoji-btn" data-emoji="${i}" title="${t('setup.emoji')}">${emojiOf(i)}</button><input data-i="${i}" value="${esc(n)}" maxlength="24" placeholder="${esc(t('setup.teamPh', { n: i + 1 }))}"></label>`).join('');
-  const nq = config.categories.reduce((s, c) => s + c.questions.length, 0);
-  $('#setup-hint').textContent = t('setup.hint', { cats: config.categories.length, qs: nq });
-  const saved = loadGame();
-  $('#btn-resume').hidden = !(saved && !saved.finished);
   sync();
 }
+/* ---------- Hauptmenü ---------- */
+function renderHome() {
+  const nq = config.categories.reduce((s, c) => s + c.questions.length, 0);
+  $('#home-hint').textContent = t('setup.hint', { cats: config.categories.length, qs: nq });
+  const saved = loadGame();
+  $('#home-resume').hidden = !(saved && !saved.finished);
+}
+const goHome = () => { mode = 'lead'; $('#scoreboard').classList.remove('adjusting'); closeModal(); $('#overlay').hidden = true; show('screen-home'); };
+$('#home-new').onclick = () => openLobby();
+$('#home-resume').onclick = () => resumeGame();
+$('#home-settings').onclick = () => $('#btn-settings').click();
+$('#home-local').onclick = () => { mode = 'local'; renderSetup(); show('screen-setup'); };
+$('#btn-setup-back').onclick = () => { mode = 'lead'; show('screen-home'); };
 $('#team-names').addEventListener('input', e => {
   if (e.target.dataset.i == null) return;
   teamNames[+e.target.dataset.i] = e.target.value;
@@ -225,35 +279,46 @@ $('#emoji-pop').addEventListener('click', e => {
 addEventListener('pointerdown', e => { if (!e.target.closest('#emoji-pop,[data-emoji]')) $('#emoji-pop').hidden = true; });
 $('#teams-plus').onclick = () => { if (teamNames.length < MAX_TEAMS) { teamNames.push(t('setup.teamPh', { n: teamNames.length + 1 })); localStorage.setItem('qd-names', JSON.stringify(teamNames)); SFX.pop(); renderSetup(); } };
 $('#teams-minus').onclick = () => { if (teamNames.length > MIN_TEAMS) { teamNames.pop(); localStorage.setItem('qd-names', JSON.stringify(teamNames)); SFX.pop(); renderSetup(); } };
-$('#btn-edit').onclick = () => { renderEditor(); show('screen-editor'); };
-$('#btn-menu').onclick = () => { $('#scoreboard').classList.remove('adjusting'); renderSetup(); show('screen-setup'); };
+$('#home-edit').onclick = () => { renderEditor(); show('screen-editor'); };
+$('#btn-menu').onclick = goHome;
 
-$('#btn-start').onclick = async () => {
-  const saved = loadGame();
-  if (saved && !saved.finished && !await ask(t('b.running'))) return;
+function startGame(teams, gmode) {
   if (!config.categories.length || !config.categories[0].questions.length) { notify(t('b.noQs')); return; }
-  const names = teamNames.map((n, i) => n.trim() || t('setup.teamPh', { n: i + 1 }));
-  localStorage.setItem('qd-names', JSON.stringify(teamNames));
   const all = []; config.categories.forEach((c, ci) => c.questions.forEach((_, qi) => all.push(key(ci, qi))));
   const jokers = all.sort(() => Math.random() - .5).slice(0, Math.min(S.jokers, all.length));
-  game = { teams: names.map((name, i) => ({ name, emoji: emojiOf(i), score: 0 })), used: {}, turn: 0, cur: null, finished: false, jokers, final: null, finalDone: false };
+  game = { mode: gmode, teams, used: {}, turn: 0, cur: null, finished: false, jokers, final: null, finalDone: false };
+  Undo.clear();
+  rolling = true;            // sofort sperren: bis die Auslosung fertig ist, kann niemand ein Feld wählen
   saveGame();
   SFX.start();
   show('screen-board');
   renderBoard(true);
   renderScores();
   setTimeout(pickStarter, 1300);
+}
+$('#btn-start').onclick = async () => {
+  const saved = loadGame();
+  if (saved && !saved.finished && !await ask(t('b.running'))) return;
+  localStorage.setItem('qd-names', JSON.stringify(teamNames));
+  startGame(teamNames.map((n, i) => ({ name: n.trim() || t('setup.teamPh', { n: i + 1 }), emoji: emojiOf(i), score: 0 })), 'local');
 };
-$('#btn-resume').onclick = () => {
-  game = loadGame();
+function startLeadGame() {
+  if (!Lobby.teams.length) return;
+  startGame(Lobby.teams.map(x => ({ id: x.id, name: x.name, emoji: x.emoji, score: 0 })), 'lead');
+}
+function resumeGame() {
+  const g = loadGame(); if (!g || g.finished) return;
+  game = g;
+  game.mode = game.mode || 'local'; mode = game.mode;
   game.jokers = game.jokers || [];
   game.teams.forEach((tm, i) => tm.emoji = tm.emoji || emojiOf(i));
+  Undo.clear(); rolling = false;
   show('screen-board');
   renderBoard(true);
   renderScores();
   if (game.final) setTimeout(() => { openModal(); renderFinal(); }, 600);
   else if (game.cur) setTimeout(() => { openModal(); renderQ(); }, 600);
-};
+}
 
 /* ============================================================
    EDITOR
@@ -268,18 +333,25 @@ function renderEditor() {
   const F = config.final || (config.final = { cat: '', q: '', a: '', img: '' });
   $('#editor').innerHTML = config.categories.map((c, ci) => `
     <div class="panel ed-cat${c.type === 'color' ? ' is-color' : ''}">
-      <input data-c="${ci}" data-f="name" value="${esc(c.name)}" placeholder="${esc(t('ed.catPh', { n: ci + 1 }))}">
+      <div class="ed-cat-head">
+        <input data-c="${ci}" data-f="name" value="${esc(c.name)}" placeholder="${esc(t('ed.catPh', { n: ci + 1 }))}">
+        <div class="ed-tools">
+          <button class="ed-tool" data-cmove="${ci},-1" ${ci ? '' : 'disabled'} title="${esc(t('ed.left'))}" aria-label="${esc(t('ed.left'))}">◀</button>
+          <button class="ed-tool" data-cmove="${ci},1" ${ci < config.categories.length - 1 ? '' : 'disabled'} title="${esc(t('ed.right'))}" aria-label="${esc(t('ed.right'))}">▶</button>
+          <button class="ed-tool del" data-cdel="${ci}" ${config.categories.length > 1 ? '' : 'disabled'} title="${esc(t('ed.delCatBtn'))}" aria-label="${esc(t('ed.delCatBtn'))}">✕</button>
+        </div>
+      </div>
       <label class="ed-type"><input type="checkbox" data-c="${ci}" data-f="type" ${c.type === 'color' ? 'checked' : ''}> ${t('ed.colorCat')}</label>
       ${c.questions.map((q, qi) => c.type === 'color' ? `
         <div class="ed-q">
-          <label>${t('ed.points')}</label><input class="pts" type="number" step="50" data-c="${ci}" data-q="${qi}" data-f="points" value="${q.points}">
+          <label>${t('ed.points')}</label><div class="ed-ptsrow"><input class="pts" type="number" min="0" step="50" data-c="${ci}" data-q="${qi}" data-f="points" value="${q.points}"><div class="ed-qtools"><button class="ed-tool" data-qmove="${ci},${qi},-1" ${qi ? '' : 'disabled'} title="${esc(t('ed.up'))}" aria-label="${esc(t('ed.up'))}">↑</button><button class="ed-tool" data-qmove="${ci},${qi},1" ${qi < c.questions.length - 1 ? '' : 'disabled'} title="${esc(t('ed.down'))}" aria-label="${esc(t('ed.down'))}">↓</button><button class="ed-tool" data-qclear="${ci},${qi}" title="${esc(t('ed.clear'))}">${t('ed.clear')}</button></div></div>
           <label>${t('ed.question')}</label><input data-c="${ci}" data-q="${qi}" data-f="q" value="${esc(q.q)}" placeholder="${esc(t('ed.colorQPh'))}">
           <label>${t('ed.image')}</label>
           <div class="ed-img"><button class="btn ghost sm" data-img-up="${ci},${qi}">${q.img ? t('ed.otherImg') : t('ed.uploadImg')}</button></div>
           ${colorEditorHTML(ci, qi, q)}
         </div>` : `
         <div class="ed-q">
-          <label>${t('ed.points')}</label><input class="pts" type="number" step="50" data-c="${ci}" data-q="${qi}" data-f="points" value="${q.points}">
+          <label>${t('ed.points')}</label><div class="ed-ptsrow"><input class="pts" type="number" min="0" step="50" data-c="${ci}" data-q="${qi}" data-f="points" value="${q.points}"><div class="ed-qtools"><button class="ed-tool" data-qmove="${ci},${qi},-1" ${qi ? '' : 'disabled'} title="${esc(t('ed.up'))}" aria-label="${esc(t('ed.up'))}">↑</button><button class="ed-tool" data-qmove="${ci},${qi},1" ${qi < c.questions.length - 1 ? '' : 'disabled'} title="${esc(t('ed.down'))}" aria-label="${esc(t('ed.down'))}">↓</button><button class="ed-tool" data-qclear="${ci},${qi}" title="${esc(t('ed.clear'))}">${t('ed.clear')}</button></div></div>
           <label>${t('ed.question')}</label><textarea rows="2" data-c="${ci}" data-q="${qi}" data-f="q" placeholder="${esc(t('ed.qPh'))}">${esc(q.q)}</textarea>
           <label>${t('ed.answer')}</label><input data-c="${ci}" data-q="${qi}" data-f="a" value="${esc(q.a)}" placeholder="${esc(t('ed.aPh'))}">
           <label>${t('ed.image')}</label>
@@ -321,13 +393,38 @@ $('#editor').addEventListener('input', e => {
     saveConfigSoon(); renderEditor(); return;
   }
   else if (f === 'tol') { c.questions[+el.dataset.q].tol = +el.value; drawColorEditor(+el.dataset.c, +el.dataset.q); }
-  else c.questions[+el.dataset.q][f] = f === 'points' ? (parseInt(el.value, 10) || 0) : el.value;
+  else c.questions[+el.dataset.q][f] = f === 'points' ? Math.max(0, parseInt(el.value, 10) || 0) : el.value;
   saveConfigSoon();
 });
 let imgTarget = null;
 $('#editor').addEventListener('click', e => {
   if (e.target.dataset.cpick) { pickColorAt(e); return; }
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.cmove) {
+    const [ci, d] = b.dataset.cmove.split(',').map(Number), C = config.categories, j = ci + d;
+    if (j < 0 || j >= C.length) return;
+    [C[ci], C[j]] = [C[j], C[ci]]; saveConfigSoon(); renderEditor(); return;
+  }
+  if (b.dataset.cdel) {
+    const ci = +b.dataset.cdel, C = config.categories;
+    if (C.length <= 1) return;
+    ask(t('ed.delCat', { name: C[ci].name || t('ed.catPh', { n: ci + 1 }) })).then(ok => { if (!ok) return; C.splice(ci, 1); saveConfigSoon(); renderEditor(); });
+    return;
+  }
+  if (b.dataset.qmove) {
+    // Inhalt tauschen, die Punkte bleiben an ihrem Platz
+    const [ci, qi, d] = b.dataset.qmove.split(',').map(Number), Qs = config.categories[ci].questions, j = qi + d;
+    if (j < 0 || j >= Qs.length) return;
+    const pa = Qs[qi].points, pb = Qs[j].points;
+    [Qs[qi], Qs[j]] = [Qs[j], Qs[qi]]; Qs[qi].points = pa; Qs[j].points = pb;
+    saveConfigSoon(); renderEditor(); return;
+  }
+  if (b.dataset.qclear) {
+    const [ci, qi] = b.dataset.qclear.split(',').map(Number), c = config.categories[ci], Q = c.questions[qi];
+    const empty = () => { const n = c.type === 'color' ? { ...blankColorQ() } : blankQ(qi); n.points = Q.points; c.questions[qi] = n; saveConfigSoon(); renderEditor(); };
+    if (hasContent([Q])) ask(t('ed.clearAsk')).then(ok => ok && empty()); else empty();
+    return;
+  }
   if (b.dataset.imgUp) { imgTarget = b.dataset.imgUp === 'final' ? 'final' : b.dataset.imgUp.split(',').map(Number); $('#img-file').value = ''; $('#img-file').click(); }
   if (b.dataset.imgUrl) {
     const [ci, qi] = b.dataset.imgUrl.split(',').map(Number), Q = config.categories[ci].questions[qi];
@@ -396,7 +493,10 @@ $('#q-minus').onclick = async () => {
   config.categories.forEach(c => c.questions.pop());
   saveConfigSoon(); renderEditor();
 };
-$('#btn-autopoints').onclick = () => { config.categories.forEach(c => c.questions.forEach((q, i) => q.points = (i + 1) * 100)); saveConfigSoon(); renderEditor(); };
+$('#btn-autopoints').onclick = async () => {
+  const differs = config.categories.some(c => c.questions.some((q, i) => q.points !== (i + 1) * 100));
+  if (differs && !await ask(t('ed.autoAsk'))) return;
+  config.categories.forEach(c => c.questions.forEach((q, i) => q.points = (i + 1) * 100)); saveConfigSoon(); renderEditor(); };
 $('#btn-reset').onclick = async () => {
   if (!await ask(t('ed.resetAsk'))) return;
   config = defaultConfig(); Store.set('config', config); renderEditor();
@@ -410,6 +510,7 @@ $('#btn-export').onclick = () => {
 $('#btn-import').onclick = () => { $('#import-file').value = ''; $('#import-file').click(); };
 $('#import-file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
+  if (!await ask(t('ed.importAsk'))) return;
   try {
     const data = JSON.parse(await f.text());
     if (!Array.isArray(data.categories) || !data.categories.length) throw 0;
@@ -427,7 +528,7 @@ $('#import-file').addEventListener('change', async e => {
     await Store.set('config', config); renderEditor();
   } catch { notify(t('ed.badFile')); }
 });
-$('#btn-editor-done').onclick = async () => { clearTimeout(saveTimer); await Store.set('config', config); renderSetup(); show('screen-setup'); };
+$('#btn-editor-done').onclick = async () => { clearTimeout(saveTimer); await Store.set('config', config); show('screen-home'); };
 
 /* ============================================================
    BOARD
@@ -450,12 +551,14 @@ function renderBoard(pop) {
   if (pop) setTimeout(() => b.classList.remove('pop'), 2000);
 }
 $('#board').addEventListener('click', e => {
+  if (ledLock()) return;
   const tile = e.target.closest('.tile');
   if (tile) openTile(+tile.dataset.c, +tile.dataset.q);
 });
 function openTile(c, q) {
   const tile = document.querySelector(`.tile[data-c="${c}"][data-q="${q}"]`);
   if (!game || !tile || tile.classList.contains('used') || tile.classList.contains('pressing') || game.cur || game.final || rolling) return;
+  Undo.push();
   tile.classList.add('pressing');
   SFX.click();
   setTimeout(() => {
@@ -499,16 +602,27 @@ function changeScore(i, delta) {
 }
 $('#scoreboard').addEventListener('click', e => {
   const b = e.target.closest('[data-adj]'); if (!b) return;
-  changeScore(+b.dataset.adj, +b.dataset.v); SFX.pop();
+  Undo.push(); changeScore(+b.dataset.adj, +b.dataset.v); SFX.pop();
 });
 $('#btn-adjust').onclick = () => $('#scoreboard').classList.toggle('adjusting');
-$('#btn-skip').onclick = () => {
-  if (rolling) return;
+function skipTeam() {
+  if (rolling || !game || game.cur || game.final) return;
+  Undo.push();
   game.turn = (game.turn + 1) % game.teams.length;
   saveGame(); renderScores(); SFX.pop();
-  announce(t('b.turnNow'), game.teams[game.turn].name, 1300);
-};
-$('#btn-end').onclick = async () => { if (await ask(t('b.endAsk'))) endGame(); };
+  announce(t('b.turnNow'), game.teams[game.turn].emoji + ' ' + game.teams[game.turn].name, 1300);
+}
+$('#btn-skip').onclick = skipTeam;
+$('#btn-undo').onclick = () => Undo.pop();
+/* Spiel beenden: mit Finalrunde fragen, ob Finale oder direkt zum Sieger */
+async function askEnd() {
+  if (finalReady() && !game.finalDone && !game.final) {
+    const v = await ask(t('b.endFinalAsk'), false, [t('b.toFinal'), t('b.toWinner')]);
+    if (v === null) return;
+    endGame(!v);
+  } else if (await ask(t('b.endAsk'))) endGame(true);
+}
+$('#btn-end').onclick = askEnd;
 
 /* ---------- Wer fängt an? (Zufall mit Roulette-Animation) ---------- */
 let rolling = false;
@@ -561,25 +675,40 @@ $('#overlay').onclick = () => { if (!rolling) $('#overlay').hidden = true; };
    TIMER
    ============================================================ */
 const Timer = {
-  id: 0, key: null,
+  id: 0, key: null, sec: 0, end: 0, left: 0, paused: false, up: false,
   start(sec, k) {
     if (!sec || this.key === k) return;
-    this.stop(); this.key = k;
-    const el = $('#q-timer'), end = Date.now() + sec * 1000;
-    let lastSec = sec;
-    el.hidden = false; el.classList.remove('up');
+    this.stop(); this.key = k; this.sec = sec;
+    this.run(sec * 1000);
+  },
+  run(ms) {
+    const el = $('#q-timer'), sec = this.sec;
+    this.end = Date.now() + ms; this.paused = false; this.up = false;
+    el.hidden = false; el.classList.remove('up', 'paused');
+    let lastSec = Math.ceil(ms / 1000);
     const tick = () => {
-      const left = Math.max(0, end - Date.now()), s = Math.ceil(left / 1000);
+      const left = Math.max(0, this.end - Date.now()), s = Math.ceil(left / 1000);
+      this.left = left;
       el.querySelector('i').style.width = (left / (sec * 1000) * 100) + '%';
       el.querySelector('b').textContent = left ? s : t('q.timeUp');
       el.classList.toggle('hurry', s <= 5);
       if (s !== lastSec) { lastSec = s; if (s <= 5 && s > 0) SFX.tick(); }
-      if (!left) { clearInterval(this.id); this.id = 0; el.classList.add('up'); SFX.buzzer(); }
+      if (!left) { clearInterval(this.id); this.id = 0; this.up = true; el.classList.add('up'); SFX.buzzer(); sync(); }
     };
-    tick(); this.id = setInterval(tick, 100);
+    clearInterval(this.id); tick(); this.id = setInterval(tick, 100);
   },
-  stop() { clearInterval(this.id); this.id = 0; this.key = null; const el = $('#q-timer'); if (el) el.hidden = true; },
+  pause() {
+    if (!this.id) return;
+    clearInterval(this.id); this.id = 0; this.left = Math.max(0, this.end - Date.now()); this.paused = true;
+    const el = $('#q-timer'); el.classList.add('paused'); el.querySelector('b').textContent = '⏸ ' + Math.ceil(this.left / 1000);
+    sync();
+  },
+  resume() { if (this.paused) { this.run(this.left); sync(); } },
+  restart() { if (this.key) { this.run(this.sec * 1000); sync(); } },
+  toggle() { if (this.paused) this.resume(); else this.pause(); },
+  stop() { clearInterval(this.id); this.id = 0; this.key = null; this.paused = false; this.up = false; const el = $('#q-timer'); if (el) el.hidden = true; },
 };
+$('#q-timer').onclick = () => { if (!ledLock()) Timer.toggle(); };
 
 /* ============================================================
    FRAGE
@@ -635,27 +764,35 @@ function renderQ() {
     who.innerHTML = cur.msg;
     act.innerHTML = `<button class="btn gold" data-a="next">${t('q.next')}</button>`;
   }
+  if (Undo.stack.length && (cur.phase !== 'answer' || cur.attempted.length)) act.innerHTML += `<button class="btn link" data-a="undo">${t('b.undo')}</button>`;
   sync();
 }
 function buzz(i) {
   const cur = game?.cur;
-  if (!cur || cur.phase !== 'steal' || cur.attempted.includes(i)) return;
+  if (!cur || cur.phase !== 'steal' || cur.attempted.includes(i) || !game.teams[i]) return;
+  Undo.push();
   cur.answering = i; cur.phase = 'answer';
   SFX.buzzer(); saveGame(); renderQ();
 }
 
 $('#qcard').addEventListener('click', e => {
+  if (ledLock()) return;
   if (game?.final) { finalClick(e); return; }
   const cur = game?.cur; if (!cur) return;
   const bz = e.target.closest('[data-buzz]');
   if (bz) { buzz(+bz.dataset.buzz); return; }
   if (colorClick(e)) return;
-  const b = e.target.closest('[data-a]'); if (!b) return;
+  const b = e.target.closest('[data-a]'); if (b) qAction(b.dataset.a);
+});
+function qAction(a) {
+  const cur = game?.cur; if (!cur || game.final) return;
   const pts = ptsOf(cur.c, cur.q);
   const card = $('#qcard');
-  switch (b.dataset.a) {
+  if (a === 'undo') { Undo.pop(); return; }
+  if (['right', 'wrong', 'nobody', 'next'].includes(a)) Undo.push();
+  switch (a) {
     case 'right':
-      if (cur.phase !== 'answer') return;
+      if (cur.phase !== 'answer') { Undo.stack.pop(); return; }
       changeScore(cur.answering, pts);
       cur.msg = t('q.rightMsg', { pts, team: teamSpan(cur.answering) });
       cur.phase = 'done';
@@ -663,7 +800,7 @@ $('#qcard').addEventListener('click', e => {
       card.classList.remove('correct'); void card.offsetWidth; card.classList.add('correct');
       break;
     case 'wrong': {
-      if (cur.phase !== 'answer') return;
+      if (cur.phase !== 'answer') { Undo.stack.pop(); return; }
       const pen = Math.round(pts / 2);
       changeScore(cur.answering, -pen);
       cur.attempted.push(cur.answering);
@@ -676,18 +813,22 @@ $('#qcard').addEventListener('click', e => {
       break;
     }
     case 'nobody':
+      if (cur.phase !== 'steal') { Undo.stack.pop(); return; }
       cur.msg = t('q.noSteal');
       cur.phase = 'done'; SFX.pop();
       break;
     case 'cancel':
+      if (cur.attempted.length || Object.keys(cur.guesses || {}).length) return;
       game.cur = null; saveGame(); closeModal();
       if (Room.link) Room.link.setMedia('puzzle', null);
       puzzleSent = null; cgFor = null; return;
     case 'next':
+      if (cur.phase !== 'done') { Undo.stack.pop(); return; }
       finishQuestion(); return;
+    default: return;
   }
   saveGame(); renderQ();
-});
+}
 
 function finishQuestion() {
   const cur = game.cur;
@@ -709,10 +850,12 @@ function finishQuestion() {
    game.final = {phase:'wager'|'question'|'judge', wagers:{}, answers:{}, results:{}, open:null}
    ============================================================ */
 const finalReady = () => S.final && config.final && (config.final.q || config.final.img);
-const maxWager = i => Math.max(0, game.teams[i].score);
-function endGame() {
+/* Höchsteinsatz: eigener Punktestand, mindestens aber der höchste Feldwert – so haben auch Teams mit 0 oder Minus noch eine Chance */
+const maxTile = () => Math.max(100, ...config.categories.flatMap(c => c.questions.map(q => +q.points || 0)));
+const maxWager = i => Math.max(game.teams[i].score, maxTile());
+function endGame(direct) {
   closeModal(); $('#overlay').hidden = true;
-  if (finalReady() && !game.finalDone && !game.final) {
+  if (!direct && finalReady() && !game.finalDone && !game.final) {
     game.cur = null;
     game.final = { phase: 'wager', wagers: {}, answers: {}, results: {}, open: null };
     saveGame();
@@ -743,17 +886,20 @@ function renderFinal() {
   if (F.phase === 'wager') {
     Timer.stop();
     who.innerHTML = `${t('f.category', { cat: esc(C.cat || '?') })}<br><small>${t('f.wagerPhase')}</small>`;
+    const led = ledLock();
     box.innerHTML = `<div class="fw-list">${teams.map(i => {
-      const done = i in F.wagers, open = F.open === i;
+      const done = i in F.wagers, open = F.open === i && !led;
       return `<div class="fw-team${done ? ' done' : ''}" style="--tc:${TEAM_COLORS[i]}">
         <div class="fw-name">${game.teams[i].emoji} ${esc(game.teams[i].name)}${teamHasPhone(i) ? ' 📱' : ''}</div>
         ${done ? '<div class="fw-state">✔ ••••</div>'
-          : open ? `<div class="fw-input"><input type="range" min="0" max="${maxWager(i)}" step="5" value="0" id="fw-range"><b id="fw-val">0</b><small>${t('f.max', { n: maxWager(i) })}</small>
+          : open ? `<div class="fw-input"><input type="range" min="0" max="${maxWager(i)}" step="1" value="0" id="fw-range"><b id="fw-val">0</b><small>${t('f.max', { n: maxWager(i) })}</small>
               <button class="btn gold sm" data-fa="set" data-t="${i}">${t('f.set')}</button></div>`
+          : led ? `<div class="fw-state">${teamHasPhone(i) ? '📱 …' : '⏳'}</div>`
           : `<button class="btn ghost sm" data-fa="open" data-t="${i}">${t('f.enter')}</button>`}
       </div>`; }).join('')}</div>`;
     const allSet = teams.every(i => i in F.wagers);
     act.innerHTML = `<button class="btn gold" data-fa="showq" ${allSet ? '' : 'disabled'}>${t('f.showQ')}</button>`;
+    if (!allSet && Object.keys(F.wagers).length) act.innerHTML += `<button class="btn link" data-fa="showq">${t('f.showQAnyway')}</button>`;
   } else if (F.phase === 'question') {
     who.innerHTML = t('f.writeDown');
     box.innerHTML = `<div class="fw-list">${teams.map(i => `<div class="fw-team${i in F.answers ? ' done' : ''}" style="--tc:${TEAM_COLORS[i]}">
@@ -782,15 +928,22 @@ document.addEventListener('input', e => {
 });
 function finalClick(e) {
   const b = e.target.closest('[data-fa]'); if (!b || b.disabled) return;
-  const F = game.final, i = +b.dataset.t;
-  switch (b.dataset.fa) {
-    case 'open': F.open = i; SFX.pop(); break;
-    case 'set': F.wagers[i] = Math.min(maxWager(i), +$('#fw-range').value || 0); F.open = null; SFX.pop(); break;
-    case 'showq': F.phase = 'question'; SFX.open(); break;
-    case 'reveal': F.phase = 'judge'; SFX.drumroll(); break;
-    case 'right': F.results[i] = true; changeScore(i, F.wagers[i] || 0); SFX.correct(); break;
-    case 'wrong': F.results[i] = false; changeScore(i, -(F.wagers[i] || 0)); SFX.wrong(); break;
-    case 'winner': game.final = null; game.finalDone = true; saveGame(); showWinner(); return;
+  finalAction(b.dataset.fa, +b.dataset.t, b.dataset.fa === 'set' ? +$('#fw-range').value || 0 : 0);
+}
+function finalAction(fa, i, val) {
+  const F = game?.final; if (!F) return;
+  const valid = Number.isInteger(i) && !!game.teams[i];
+  if (fa === 'undo') { Undo.pop(); return; }
+  if (fa !== 'open') Undo.push();
+  switch (fa) {
+    case 'open': if (!valid) return; F.open = i; SFX.pop(); break;
+    case 'set': if (!valid || F.phase !== 'wager') return; F.wagers[i] = Math.max(0, Math.min(maxWager(i), Math.round(val))); F.open = null; SFX.pop(); break;
+    case 'showq': if (F.phase !== 'wager') return; game.teams.forEach((_, k) => { if (!(k in F.wagers)) F.wagers[k] = 0; }); F.phase = 'question'; SFX.open(); break;
+    case 'reveal': if (F.phase !== 'question') return; F.phase = 'judge'; SFX.drumroll(); break;
+    case 'right': if (!valid || F.phase !== 'judge' || i in F.results) return; F.results[i] = true; changeScore(i, F.wagers[i] || 0); SFX.correct(); break;
+    case 'wrong': if (!valid || F.phase !== 'judge' || i in F.results) return; F.results[i] = false; changeScore(i, -(F.wagers[i] || 0)); SFX.wrong(); break;
+    case 'winner': if (F.phase !== 'judge') return; game.final = null; game.finalDone = true; saveGame(); showWinner(); return;
+    default: return;
   }
   saveGame(); renderFinal();
 }
@@ -798,7 +951,7 @@ function finalClick(e) {
 /* ============================================================
    SIEGER
    ============================================================ */
-function showWinner() {
+function showWinner(quiet) {
   closeModal();
   $('#overlay').hidden = true;
   game.finished = true; game.cur = null; game.final = null; saveGame();
@@ -816,20 +969,23 @@ function showWinner() {
   }).join('');
   $('#btn-back-board').hidden = allDone || game.finalDone;
   $('#winner').hidden = false;
-  SFX.fanfare();
-  SFX.applause();
+  if (!quiet) { SFX.fanfare(); SFX.applause(); }
   Fireworks.start();
   sync();
 }
-$('#btn-new').onclick = () => {
+function newGame() {
+  const wasLead = ledGame();
   Fireworks.stop(); $('#winner').hidden = true;
-  localStorage.removeItem('qd-game'); game = null;
-  renderSetup(); show('screen-setup');
-};
-$('#btn-back-board').onclick = () => {
+  localStorage.removeItem('qd-game'); game = null; Undo.clear();
+  if (wasLead) openLobby(); else { renderSetup(); show('screen-setup'); }
+}
+function backToBoard() {
+  if (!game?.finished || $('#btn-back-board').hidden) return;
   Fireworks.stop(); $('#winner').hidden = true;
-  game.finished = false; saveGame();
-};
+  game.finished = false; saveGame(); sync();
+}
+$('#btn-new').onclick = newGame;
+$('#btn-back-board').onclick = backToBoard;
 
 /* ============================================================
    ECKEN-BUTTONS, DESIGN, EINSTELLUNGEN
@@ -905,7 +1061,7 @@ function renderGuide() {
 }
 function showGuide() { renderGuide(); $('#guide').hidden = false; $('#guide-body').scrollTop = 0; SFX.pop(); }
 $('#btn-guide').onclick = showGuide;
-$('#btn-guide2').onclick = showGuide;
+$('#home-guide').onclick = showGuide;
 $('#guide-close').onclick = () => { $('#guide').hidden = true; SFX.pop(); };
 $('#guide').addEventListener('click', e => {
   if (e.target.id === 'guide') { $('#guide').hidden = true; return; }
@@ -917,7 +1073,8 @@ $('#settings').addEventListener('click', e => { if (e.target.id === 'settings') 
 /* Nach Sprachwechsel alles neu beschriften */
 function relabel() {
   applyI18n(); syncMusicUI();
-  renderSetup();
+  renderSetup(); renderHome();
+  if (screen === 'screen-lobby') renderLobby();
   if (screen === 'screen-editor') renderEditor();
   if (game && screen === 'screen-board') { renderBoard(false); renderScores(); }
   if (!$('#qmodal').hidden && game) { if (game.final) renderFinal(); else if (game.cur) renderQ(); }
@@ -928,7 +1085,10 @@ function relabel() {
 /* ============================================================
    HANDYS (Raum, QR-Code, Ereignisse)
    ============================================================ */
-function teamHasPhone(i) { return Object.values(Room.clients).some(c => c.team === i); }
+const teamList = () => game ? game.teams : (mode === 'lead' ? Lobby.teams : teamNames.map((n, i) => ({ name: n, emoji: emojiOf(i) })));
+const teamIdx = tid => tid == null ? -1 : (game ? game.teams : Lobby.teams).findIndex(x => x.id === tid);
+const membersOf = tid => Object.values(Room.clients).filter(c => c.tid === tid && c.role !== 'lead').length;
+function teamHasPhone(i) { const tm = teamList()[i]; return !!tm?.id && membersOf(tm.id) > 0; }
 async function openRoom(code) {
   if (Room.link) { try { await Room.link.close(); } catch {} }
   Room.code = code || Net.newCode();
@@ -938,60 +1098,114 @@ async function openRoom(code) {
   } catch { Room.link = null; return; }
   Room.link.onEvent(onPhoneEvent);
   Room.link.onClients(raw => {
-    const cl = {}; for (const id in raw) cl[id] = { team: raw[id].team, lang: raw[id].lang };
+    const cl = {};
+    for (const id in raw) cl[id] = { tid: typeof raw[id].tid === 'string' ? raw[id].tid : null, role: raw[id].role === 'lead' ? 'lead' : 'team', lang: raw[id].lang };
     const before = JSON.stringify(Room.clients); Room.clients = cl;
     if (JSON.stringify(cl) === before) return;
-    if (!$('#phones').hidden) renderPhones();
-    if (game && screen === 'screen-board') renderScores();
+    checkLock(); refreshPhones();
     $('#btn-phones-corner').classList.toggle('live', Object.keys(cl).length > 0);
   });
   sync(true);
 }
+function refreshPhones() {
+  if (!$('#phones').hidden) renderPhones();
+  if (screen === 'screen-lobby') renderLobby();
+  if (game && screen === 'screen-board') renderScores();
+  sync();
+}
 const phoneURL = () => new URL('play/?r=' + Room.code, location.href.split('?')[0]).toString();
+async function ensureQR() {
+  if (window.qrcode) return;
+  await new Promise(r => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js'; s.onload = s.onerror = r; document.head.appendChild(s); });
+}
+function qrSVG(url) {
+  if (!url || !window.qrcode) return '';
+  const q = qrcode(0, 'M'); q.addData(url); q.make();
+  return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+}
 function renderPhones() {
   $('#ph-code').textContent = Room.code || '…';
   const url = Room.code ? phoneURL() : '';
   $('#ph-link').textContent = url.replace(/^https?:\/\//, ''); $('#ph-link').href = url;
   $('#ph-local').hidden = Net.online;
-  if (url && window.qrcode) {
-    const q = qrcode(0, 'M'); q.addData(url); q.make();
-    $('#ph-qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-  }
-  const list = Object.values(Room.clients);
-  const names = game ? game.teams.map(x => x.name) : teamNames;
+  $('#ph-qr').innerHTML = qrSVG(url);
+  const list = Object.entries(Room.clients), teams = teamList();
   $('#ph-list').innerHTML = list.length
-    ? list.map(c => `<span class="ph-chip" style="--tc:${TEAM_COLORS[c.team] || '#fff'}">📱 ${esc(names[c.team] ?? '?')}</span>`).join('')
+    ? list.map(([id, c]) => {
+      if (c.role === 'lead' && id === Lobby.lead) return `<span class="ph-chip" style="--tc:var(--gold)">👑 ${t('lobby.leader')}</span>`;
+      const i = teamIdx(c.tid);
+      return `<span class="ph-chip" style="--tc:${TEAM_COLORS[i] || '#fff'}">📱 ${i >= 0 ? esc(teams[i].emoji + ' ' + teams[i].name) : '…'}</span>`;
+    }).join('')
     : `<span class="hint">${t('p.none')}</span>`;
 }
 async function showPhones() {
   if (!Room.link) await openRoom(localStorage.getItem('qs-room'));
-  if (!window.qrcode) {
-    await new Promise(r => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js'; s.onload = s.onerror = r; document.head.appendChild(s); });
-  }
+  await ensureQR();
   renderPhones(); $('#phones').hidden = false; SFX.pop();
 }
-$('#btn-phones').onclick = showPhones;
 $('#btn-phones-corner').onclick = showPhones;
 $('#ph-close').onclick = () => { $('#phones').hidden = true; };
-$('#ph-new').onclick = async () => { await openRoom(null); renderPhones(); SFX.pop(); };
+async function newCode() {
+  if (Object.keys(Room.clients).length && !await ask(t('p.newCodeAsk'))) return;
+  Lobby.lead = null; saveLobby();
+  await openRoom(null); renderPhones(); if (screen === 'screen-lobby') renderLobby(); SFX.pop();
+}
+$('#ph-new').onclick = newCode;
 $('#phones').addEventListener('click', e => { if (e.target.id === 'phones') $('#phones').hidden = true; });
 
+/* ---------- Lobby (Fernseher): QR-Code, Leiter, Teams ---------- */
+async function openLobby(force) {
+  mode = 'lead';
+  const saved = loadGame();
+  if (saved && !saved.finished && !force && !await ask(t('b.running'))) return;
+  if (saved && !saved.finished) localStorage.removeItem('qd-game');
+  game = null; Undo.clear(); closeModal(); $('#winner').hidden = true;
+  if (!Room.link) await openRoom(localStorage.getItem('qs-room'));
+  await ensureQR();
+  show('screen-lobby');
+}
+const seenTeams = new Set();
+function renderLobby() {
+  const url = Room.code ? phoneURL() : '';
+  $('#lobby-qr').innerHTML = qrSVG(url);
+  $('#lobby-code').textContent = Room.code || '…';
+  $('#lobby-link').textContent = url.replace(/^https?:\/\//, ''); $('#lobby-link').href = url;
+  $('#lobby-local').hidden = Net.online;
+  $('#lobby-lead').classList.toggle('on', leadOnline());
+  $('#lobby-lead').innerHTML = leadOnline() ? `👑 <b>${t('lobby.leadOn')}</b>` : `👑 ${t('lobby.leadOff')}`;
+  $('#lobby-teams').innerHTML = Lobby.teams.length
+    ? Lobby.teams.map((tm, i) => `<div class="lobby-team${seenTeams.has(tm.id) ? '' : ' new'}" style="--tc:${TEAM_COLORS[i]}"><span class="e">${esc(tm.emoji)}</span><b>${esc(tm.name)}</b><small>📱 ${membersOf(tm.id)}</small></div>`).join('')
+    : `<p class="hint">${t('lobby.noTeams')}</p>`;
+  Lobby.teams.forEach(tm => seenTeams.add(tm.id));
+  $('#lobby-hint').textContent = !leadOnline() ? t('lobby.hintLead') : !Lobby.teams.length ? t('lobby.hintTeams') : t('lobby.hintStart');
+}
+$('#lobby-back').onclick = () => show('screen-home');
+$('#lobby-newcode').onclick = newCode;
+
 /* Zustand an die Handys schicken (gesammelt, max. ~8x pro Sekunde) */
-let syncQueued = false;
+let syncQueued = false, leadSent = '';
 function sync(now) {
   if (!Room.link) return;
-  if (now) { syncQueued = false; Room.link.publish(phoneState()); return; }
+  if (now) { syncQueued = false; pushState(); return; }
   if (syncQueued) return;
   syncQueued = true;
-  setTimeout(() => { syncQueued = false; if (Room.link) Room.link.publish(phoneState()); }, 60);
+  setTimeout(() => { syncQueued = false; if (Room.link) pushState(); }, 60);
 }
+function pushState() {
+  Room.link.publish(phoneState());
+  const L = JSON.stringify(leadState());
+  if (L !== leadSent) { leadSent = L; Room.link.setMedia('lead', JSON.parse(L)); }
+}
+const plain = html => { const d = document.createElement('div'); d.innerHTML = html || ''; return d.textContent.trim(); };
 function phoneState() {
   const theme = document.documentElement.dataset.theme;
-  const teams = game
-    ? game.teams.map((tm, i) => ({ name: tm.name, emoji: tm.emoji || emojiOf(i), score: tm.score, color: TEAM_COLORS[i] }))
-    : teamNames.map((n, i) => ({ name: n.trim() || t('setup.teamPh', { n: i + 1 }), emoji: emojiOf(i), score: 0, color: TEAM_COLORS[i] }));
-  const st = { theme, teams, screen: game && screen === 'screen-board' ? (game.finished ? 'winner' : 'board') : 'menu' };
-  if (!game || st.screen === 'menu') return st;
+  const list = teamList();
+  const teams = list.map((tm, i) => ({ id: tm.id || null, name: tm.name, emoji: tm.emoji || emojiOf(i), score: tm.score || 0, color: TEAM_COLORS[i], members: tm.id ? membersOf(tm.id) : 0 }));
+  const localNow = screen === 'screen-board' ? game?.mode === 'local' : mode === 'local' && screen === 'screen-setup';
+  const scr = localNow ? 'local' : game && screen === 'screen-board' ? (game.finished ? 'winner' : 'board')
+    : screen === 'screen-lobby' ? 'lobby' : 'home';
+  const st = { theme, teams, screen: scr, lead: Lobby.lead, leadOn: leadOnline(), local: game ? game.mode === 'local' : mode === 'local' };
+  if (scr !== 'board' && scr !== 'winner') return st;   // Menü, Lobby, Notfall-Modus: keine Spieldaten
   st.turn = game.turn; st.rolling = rolling;
   st.board = config.categories.map((c, ci) => ({ name: c.name, tiles: c.questions.map((q, qi) => [q.points, !!game.used[key(ci, qi)]]) }));
   const cur = game.cur;
@@ -999,7 +1213,7 @@ function phoneState() {
     const cat = config.categories[cur.c];
     st.q = { cat: cat.name, pts: ptsOf(cur.c, cur.q), joker: isJoker(cur.c, cur.q), type: cat.type === 'color' ? 'color' : 'normal',
       phase: cur.phase, answering: cur.answering, attempted: cur.attempted, picker: cur.picker,
-      text: cat.questions[cur.q].q || '', guessed: Object.keys(cur.guesses || {}).map(Number) };
+      text: cat.questions[cur.q].q || '', img: !!cat.questions[cur.q].img, guessed: Object.keys(cur.guesses || {}).map(Number), skipped: cur.skipped || [] };
   }
   const F = game.final;
   if (F && !$('#qmodal').hidden) {
@@ -1013,28 +1227,116 @@ function phoneState() {
   }
   return st;
 }
+/* Nur für das Leiter-Handy: Lösungen, Einsätze, Steuer-Infos */
+function leadState() {
+  const L = { canUndo: Undo.stack.length > 0, rules: { timer: S.timer, jokers: S.jokers, final: S.final }, finalReady: !!finalReady(), resume: screen !== 'screen-board' && !!(loadGame() && !loadGame().finished) };
+  if (!game || screen !== 'screen-board') return L;
+  L.total = config.categories.length * qCount(); L.open = L.total - Object.keys(game.used).length;
+  L.jokers = game.jokers || [];
+  L.backToBoard = !!game.finished && !$('#btn-back-board').hidden;
+  const cur = game.cur;
+  if (cur && !$('#qmodal').hidden) {
+    const Q = config.categories[cur.c].questions[cur.q];
+    L.q = { a: Q.a || '', msg: plain(cur.msg), canCancel: !cur.attempted.length && !Object.keys(cur.guesses || {}).length,
+      timer: S.timer && Timer.key ? { paused: Timer.paused, up: Timer.up } : null,
+      noImg: config.categories[cur.c].type === 'color' && !Q.img };
+  }
+  const F = game.final;
+  if (F && !$('#qmodal').hidden) L.final = { a: config.final.a || '', q: config.final.q || '', wagers: F.wagers, answers: F.answers, results: F.results };
+  return L;
+}
+
+/* ---------- Ereignisse von den Handys ---------- */
+const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24);
 function onPhoneEvent(e) {
-  if (!game || typeof e.team !== 'number' || !game.teams[e.team]) return;
+  if (!e || typeof e !== 'object') return;
+  const c = Room.clients[e.cid];
+  switch (e.t) {
+    case 'claim':     // „Ich bin der Leiter“
+      if (game?.mode === 'local' || mode === 'local') return;
+      if (!Lobby.lead || Lobby.lead === e.cid || !leadOnline()) { Lobby.lead = e.cid; saveLobby(); SFX.pop(); refreshPhones(); }
+      return;
+    case 'unclaim':
+      if (Lobby.lead === e.cid) { Lobby.lead = null; saveLobby(); refreshPhones(); }
+      return;
+    case 'newTeam': {
+      if (screen !== 'screen-lobby' || Lobby.teams.length >= MAX_TEAMS) return;
+      const id = String(e.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 12);
+      if (!id || Lobby.teams.some(x => x.id === id)) return;
+      const n = Lobby.teams.length;
+      Lobby.teams.push({ id, name: cleanName(e.name) || t('setup.teamPh', { n: n + 1 }), emoji: EMOJIS.includes(e.emoji) ? e.emoji : EMOJIS[n % EMOJIS.length] });
+      saveLobby(); SFX.pop(); refreshPhones();
+      return;
+    }
+    case 'cmd':
+      if (e.cid !== Lobby.lead || (screen === 'screen-board' && game?.mode === 'local')) return;
+      leadCmd(e); sync();
+      return;
+  }
+  if (!game || game.mode !== 'lead' || !c) return;
+  const ti = teamIdx(c.tid);
+  if (ti < 0) return;
   switch (e.t) {
     case 'pick':
-      if (screen === 'screen-board' && !game.cur && !game.final && !rolling && e.team === game.turn) openTile(+e.c, +e.q);
+      if (screen === 'screen-board' && !game.cur && !game.final && !game.finished && !rolling && ti === game.turn) openTile(+e.c, +e.q);
       break;
-    case 'buzz': buzz(e.team); break;
-    case 'color': colorPhoneGuess(e.team, e.rgb); break;
+    case 'buzz': buzz(ti); break;
+    case 'color': colorPhoneGuess(ti, e.rgb); break;
     case 'wager': {
       const F = game.final;
-      if (!F || F.phase !== 'wager' || e.team in F.wagers) return;
-      F.wagers[e.team] = Math.max(0, Math.min(maxWager(e.team), Math.round(+e.n || 0)));
+      if (!F || F.phase !== 'wager' || ti in F.wagers) return;
+      F.wagers[ti] = Math.max(0, Math.min(maxWager(ti), Math.round(+e.n || 0)));
       SFX.pop(); saveGame(); renderFinal(); break;
     }
     case 'answer': {
       const F = game.final;
-      if (!F || F.phase !== 'question' || e.team in F.answers) return;
-      F.answers[e.team] = String(e.text || '').slice(0, 80);
+      if (!F || F.phase !== 'question' || ti in F.answers) return;
+      F.answers[ti] = String(e.text || '').slice(0, 80);
       SFX.pop(); saveGame(); renderFinal(); break;
     }
   }
 }
+/* ---------- Befehle vom Leiter-Handy ---------- */
+function leadCmd(e) {
+  const onBoard = game && screen === 'screen-board';
+  switch (e.cmd) {
+    case 'lobby': if (!onBoard || game.finished) openLobby(true); break;
+    case 'resume': if (!onBoard) resumeGame(); break;
+    case 'home': if (onBoard) goHome(); else if (screen === 'screen-lobby') show('screen-home'); break;
+    case 'start': if (screen === 'screen-lobby' && Lobby.teams.length) startLeadGame(); break;
+    case 'rules':
+      if (screen !== 'screen-lobby') break;
+      if ([0, 15, 30, 45, 60].includes(+e.timer)) S.timer = +e.timer;
+      if ([0, 1, 2, 3].includes(+e.jokers)) S.jokers = +e.jokers;
+      if (typeof e.final === 'boolean') S.final = e.final;
+      saveS(); SFX.pop(); break;
+    case 'kick':
+      if (screen !== 'screen-lobby') break;
+      Lobby.teams = Lobby.teams.filter(x => x.id !== e.tid); saveLobby(); SFX.pop(); renderLobby(); break;
+    case 'pick': if (onBoard && !game.cur && !game.final && !game.finished && !rolling) openTile(+e.c, +e.q); break;
+    case 'q': if (onBoard) qAction(String(e.a)); break;
+    case 'buzz': if (onBoard) buzz(+e.team); break;
+    case 'colorDone': if (onBoard) colorResolve(); break;
+    case 'skip': if (onBoard) skipTeam(); break;
+    case 'adj':
+      if (onBoard && game.teams[+e.team] && [-100, -50, 50, 100].includes(+e.v)) { Undo.push(); changeScore(+e.team, +e.v); SFX.pop(); }
+      break;
+    case 'undo': if (onBoard) Undo.pop(); break;
+    case 'end': if (onBoard && !game.finished && !game.final) { Undo.push(); endGame(!e.final); } break;
+    case 'timer': if (onBoard && Timer.key) ({ pause: () => Timer.pause(), resume: () => Timer.resume(), restart: () => Timer.restart() })[e.a]?.(); break;
+    case 'f': if (onBoard) finalAction(String(e.a), +e.team, +e.n || 0); break;
+    case 'back': if (onBoard) backToBoard(); break;
+    case 'newGame': if (onBoard && game.finished) newGame(); break;
+  }
+}
+/* Escape schließt das oberste Fenster */
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('#dialog').hidden) { ask.close?.(); return; }
+  if (!$('#emoji-pop').hidden) { $('#emoji-pop').hidden = true; return; }
+  for (const id of ['#guide', '#settings', '#phones']) if (!$(id).hidden) { $(id).hidden = true; return; }
+  if (typeof setMore === 'function') setMore(false);
+});
 
 /* ---------- Selbst-Update: GitHub Pages hält Dateien 10 Min. im Cache ----------
    version.json wird immer frisch geholt. Ist eine neuere Version online,
@@ -1052,7 +1354,7 @@ async function checkForUpdate() {
   } catch { /* offline o. ä.: einfach weiter */ }
 }
 checkForUpdate();
-addEventListener('visibilitychange', () => { if (!document.hidden && $('#screen-setup').classList.contains('active')) checkForUpdate(); });
+addEventListener('visibilitychange', () => { if (!document.hidden && $('#screen-home').classList.contains('active')) checkForUpdate(); });
 
 addEventListener('DOMContentLoaded', async function init() {
   applyI18n(); document.title = t('app.title'); syncMusicUI();
@@ -1067,6 +1369,6 @@ addEventListener('DOMContentLoaded', async function init() {
   localStorage.setItem('qd-color-cat', '1');
   if (!config.final) { config.final = { ...ex().final, img: '' }; dirty = true; }
   if (dirty) Store.set('config', config);
-  renderSetup();
-  if (localStorage.getItem('qs-room')) openRoom(localStorage.getItem('qs-room'));
+  renderSetup(); renderHome();
+  openRoom(localStorage.getItem('qs-room'));
 });

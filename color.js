@@ -193,7 +193,7 @@ async function pickColorAt(e) {
    Teams mit Handy stellen gleichzeitig und geheim auf dem Handy ein.
    Am Fernseher kommt der Reihe nach das nächste Team dran, das noch nichts abgegeben hat.
    ============================================================ */
-let cgHSL = { h: 0, s: 0, l: 55 }, cgColor = PUZZLE_GREY, cgRaf = 0, cgFor = null;
+let cgHSL = { h: 0, s: 65, l: 55 }, cgColor = PUZZLE_GREY, cgRaf = 0, cgFor = null;
 const cgPending = cur => cur.order.filter(ti => !(ti in cur.guesses) && !cur.skipped.includes(ti));
 function renderColorQ(cur, cat, Q) {
   const box = byId('q-color'), act = byId('q-actions'), who = byId('q-who');
@@ -206,8 +206,9 @@ function renderColorQ(cur, cat, Q) {
     sendPuzzle(Q);
     const pend = cgPending(cur);
     if (!pend.length) { finishColorQ(cur, Q); saveGame(); renderQ(); return; }
+    if (ledLock()) { renderColorLed(cur, Q); return; }
     const ti = pend[0];
-    if (cgFor !== ti) { cgHSL = { h: Math.floor(Math.random() * 360), s: 0, l: 55 }; cgFor = ti; }
+    if (cgFor !== ti) { cgHSL = { h: Math.floor(Math.random() * 360), s: 65, l: 55 }; cgFor = ti; }
     who.innerHTML = teamHasPhone(ti)
       ? `${t('cg.onPhone', { team: teamSpan(ti) })} <small class="cg-count">${t('cg.orHere')}</small>`
       : t('cg.turn', { team: teamSpan(ti) });
@@ -233,6 +234,25 @@ function renderColorQ(cur, cat, Q) {
     renderColorReveal(cur, Q);
     act.innerHTML = `<button class="btn gold" data-a="next">${t('q.next')}</button>`;
   }
+}
+/* Leiter-Modus: Fernseher zeigt nur das graue Rätselbild und wer schon getippt hat – alle tippen gleichzeitig am Handy */
+async function renderColorLed(cur, Q) {
+  const box = byId('q-color');
+  byId('q-who').innerHTML = t('cg.allPhones');
+  byId('q-actions').innerHTML = '';
+  if (!box.querySelector('.qc-led')) {
+    box.innerHTML = `<div class="qc-led"><div class="qc-stage"><canvas id="cg-canvas"></canvas></div><div class="cg-progress" id="cg-progress"></div></div>`;
+    const p = await prep(Q), cv = byId('cg-canvas'); if (cv) paint(p, Q, PUZZLE_GREY, cv);
+  }
+  renderColorProgress(cur);
+}
+/* Leiter: Farbrätsel auflösen, auch wenn noch nicht alle getippt haben */
+function colorResolve() {
+  const cur = game?.cur; if (!cur || cur.phase !== 'color' || !cur.order) return;
+  Undo.push();
+  cgPending(cur).forEach(ti => cur.skipped.push(ti));
+  finishColorQ(cur, config.categories[cur.c].questions[cur.q]);
+  saveGame(); renderQ();
 }
 function renderColorProgress(cur) {
   const el = byId('cg-progress'); if (!el) return;
@@ -287,7 +307,7 @@ function colorPhoneGuess(ti, rgb) {
   SFX.pop();
   if (!cgPending(cur).length) { finishColorQ(cur, Q); saveGame(); renderQ(); return; }
   saveGame();
-  if (wasNow === ti) renderQ(); else renderColorProgress(cur);
+  if (wasNow === ti && !ledLock()) renderQ(); else { renderColorProgress(cur); sync(); }
 }
 function finishColorQ(cur, Q) {
   const pts = ptsOf(cur.c, cur.q);

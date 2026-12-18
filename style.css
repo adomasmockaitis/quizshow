@@ -497,3 +497,54 @@ body{height:100vh;height:100dvh}
   .qc-panel{gap:8px}
   .qactions .btn{min-width:0;flex:1 1 140px;min-height:48px}
 }
+
+/* ---------- Hauptmenü ---------- */
+.home{width:min(520px,94vw);padding:28px;display:flex;flex-direction:column;gap:14px;margin:auto}
+.home .btn.big{font-size:1.5rem}
+.home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.home-grid .btn{padding:.8em .5em;font-size:.95rem}
+.home-local{background:none;color:var(--muted);text-decoration:underline;font-weight:600;font-size:.85rem;align-self:center}
+@media (max-width:480px){.home-grid{grid-template-columns:1fr}}
+
+/* ---------- Lobby (wie Kahoot: QR groß, Teams erscheinen live) ---------- */
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(12px,2vw,28px);width:min(1200px,96vw);margin:auto;align-items:stretch}
+.lobby-join{padding:clamp(16px,2.5vw,32px);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.lobby-join h2,.lobby-side h3{font-family:'Bungee';font-weight:400;color:var(--gold2)}
+.lobby-join h2{font-size:clamp(1.1rem,2vw,1.7rem)}
+.lobby-qr{width:min(42vh,340px);aspect-ratio:1;background:#fff;border-radius:18px;padding:10px}
+.lobby-qr svg{width:100%;height:100%;display:block}
+.lobby-code{font-family:'Bungee';font-size:clamp(2.6rem,6vw,5rem);letter-spacing:.15em;color:var(--gold2);line-height:1;text-shadow:0 0 24px rgba(var(--gold-rgb),.5)}
+.lobby-side{padding:clamp(16px,2.5vw,32px);display:flex;flex-direction:column;gap:14px;min-height:0}
+.lobby-lead{padding:14px 18px;border-radius:16px;border:2px dashed rgba(var(--gold-rgb),.5);color:var(--muted);font-weight:700;font-size:1.1rem}
+.lobby-lead.on{border-style:solid;border-color:var(--gold);color:var(--gold2);background:rgba(var(--gold-rgb),.1);box-shadow:0 0 24px rgba(var(--gold-rgb),.3)}
+.lobby-teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;align-content:start;flex:1;min-height:60px;overflow:auto}
+.lobby-team{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.35);border:2px solid var(--tc)}
+.lobby-team.new{animation:popIn .5s cubic-bezier(.2,1.6,.4,1) both}
+.lobby-team .e{font-size:1.8rem}
+.lobby-team b{flex:1;min-width:0;color:var(--tc);font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lobby-team small{color:var(--muted);font-weight:700}
+.lobby-hint{color:var(--gold2);font-weight:700;text-align:center;font-size:1.1rem;animation:hintPulse 2s ease-in-out infinite}
+@keyframes hintPulse{50%{opacity:.6}}
+@media (max-width:820px){.lobby{grid-template-columns:1fr}.lobby-qr{width:min(60vw,260px)}}
+
+/* ---------- Leiter-Modus: Fernseher zeigt nur an, gesteuert wird am Leiter-Handy ---------- */
+body.led .board-tools,body.led #btn-more,body.led #q-actions,body.led #winner .row,body.led .fw-team .row{display:none !important}
+body.led .tile,body.led .buzzer{pointer-events:none}
+body.led .buzzer .knob{animation:none;opacity:.85}
+.qc-led{display:flex;flex-direction:column;align-items:center;gap:14px}
+.qc-led #cg-canvas{max-height:55vh}
+.qtimer{cursor:pointer}
+.qtimer.paused i{opacity:.45}
+.dialog-box #dialog-x{align-self:center;background:none;color:var(--muted);text-decoration:underline;font-weight:600}
+
+/* Editor: Kategorien verschieben/löschen, Fragen tauschen/leeren */
+.ed-cat-head{display:flex;gap:8px;align-items:center}
+.ed-cat-head > input{flex:1;min-width:0;font-family:'Bungee';font-size:1.1rem;color:var(--gold);background:rgba(0,0,0,.35);border:1px solid rgba(var(--gold-rgb),.4);border-radius:10px;padding:8px 12px;outline:none}
+.ed-cat-head > input:focus{border-color:var(--gold)}
+.ed-tools,.ed-qtools{display:flex;gap:4px;flex:none}
+.ed-tool{min-width:34px;height:34px;padding:0 8px;border-radius:9px;background:rgba(255,255,255,.08);color:var(--text);font-weight:700;font-size:.8rem;border:1px solid rgba(255,255,255,.1)}
+.ed-tool:hover:not([disabled]){background:rgba(var(--gold-rgb),.25)}
+.ed-tool[disabled]{opacity:.3;cursor:default}
+.ed-tool.del:hover:not([disabled]){background:rgba(239,68,68,.4)}
+.ed-ptsrow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ed-ptsrow .pts{width:90px}
