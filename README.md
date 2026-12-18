@@ -14,7 +14,7 @@ Einfach die GitHub-Pages-Seite öffnen. Eigene Fragen und Bilder werden nur im e
 
 ## Handy-Steuerung einrichten
 
-Damit Handys sich über das Internet verbinden, braucht es eine Firebase Realtime Database. Die Zugangsdaten kommen in `firebase-config.js`. Ohne sie läuft ein Testmodus, der nur zwischen Tabs im selben Browser funktioniert.
+Handys verbinden sich über die Firebase Realtime Database (Projekt `quizshow-1e7a4`, Standort Belgien, kostenloser Spark-Tarif). Die Adresse steht in `firebase-config.js`. Die Datenbank-Regeln erlauben nur `rooms/<4 Großbuchstaben>`. Mit `window.FIREBASE_CONFIG = null` läuft ein Testmodus nur zwischen Tabs im selben Browser.
 
 ## Updates veröffentlichen
 
