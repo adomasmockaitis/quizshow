@@ -13,6 +13,11 @@ const flagH = cs => svgURL(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0
 const flagV = cs => svgURL(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">${cs.map((c,i)=>`<rect x="${i*300/cs.length}" width="${300/cs.length+1}" height="200" fill="${c}"/>`).join('')}</svg>`);
 const flagNordic = (bg, cross) => svgURL(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" fill="${bg}"/><rect x="100" width="40" height="200" fill="${cross}"/><rect y="80" width="320" height="40" fill="${cross}"/></svg>`);
 
+function colorCategory(n) {
+  const ex = colorExamples();
+  return { name: 'Welche Farbe? 🎨', type: 'color', questions: Array.from({ length: n }, (_, i) => ({ ...(ex[i] || blankColorQ()), points: (i + 1) * 100 })) };
+}
+const blankColorQ = () => ({ q: 'Welche Farbe fehlt?', a: '', img: '', target: [255, 0, 0], tol: 45 });
 function defaultConfig() {
   const mk = (name, list) => ({ name, questions: list.map(([q, a, img], i) => ({ points: (i + 1) * 100, q, a, img: img || '' })) });
   return { categories: [
@@ -58,6 +63,7 @@ function defaultConfig() {
       ['Was ist die Hauptzutat von Hummus?', 'Kichererbsen'],
       ['Welches ist das teuerste Gewürz der Welt?', 'Safran'],
     ]),
+    colorCategory(5),
   ]};
 }
 
@@ -197,13 +203,12 @@ addEventListener('pointerdown', () => { if (Music.id !== 'off' && Music.el.pause
 /* ---------- Zustand ---------- */
 let config = defaultConfig();
 let game = null;            // {teams:[{name,score}], used:{}, turn, cur, finished}
-let mode = localStorage.getItem('qd-mode') || 'board';
 let teamNames = JSON.parse(localStorage.getItem('qd-names') || 'null') || ['Team 1', 'Team 2'];
 
 /* ---------- Screens ---------- */
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
-  document.body.classList.toggle('in-game', id === 'screen-board' || id === 'screen-color');
+  document.body.classList.toggle('in-game', id === 'screen-board');
 }
 
 /* ============================================================
@@ -214,15 +219,9 @@ function renderSetup() {
   $('#team-names').innerHTML = teamNames.map((n, i) =>
     `<label class="team-input"><span class="dot" style="background:${TEAM_COLORS[i]};color:${TEAM_COLORS[i]}"></span><input data-i="${i}" value="${esc(n)}" maxlength="24" placeholder="Team ${i + 1}"></label>`).join('');
   const nq = config.categories.reduce((s, c) => s + c.questions.length, 0);
-  document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-  $('#setup-hint').textContent = mode === 'board'
-    ? `${config.categories.length} Kategorien · ${nq} Fragen`
-    : `Farb-Duell · ${typeof colorItems !== 'undefined' ? colorItems.length : 0} Bilder`;
+  $('#setup-hint').textContent = `${config.categories.length} Kategorien · ${nq} Fragen`;
   const saved = loadGame();
-  $('#btn-resume').hidden = !(mode === 'board' && saved && !saved.finished);
-  $('#btn-resume').textContent = mode === 'board' ? '▶ Spiel fortsetzen' : '';
-  $('#btn-edit').textContent = mode === 'board' ? '✏️ Fragen bearbeiten' : '🖼️ Bilder bearbeiten';
-  $('#btn-resume-color').hidden = !(mode === 'color' && typeof colorGame !== 'undefined' && colorGame && !colorGame.over);
+  $('#btn-resume').hidden = !(saved && !saved.finished);
 }
 $('#team-names').addEventListener('input', e => {
   if (e.target.dataset.i == null) return;
@@ -231,12 +230,10 @@ $('#team-names').addEventListener('input', e => {
 });
 $('#teams-plus').onclick = () => { if (teamNames.length < MAX_TEAMS) { teamNames.push('Team ' + (teamNames.length + 1)); SFX.pop(); renderSetup(); } };
 $('#teams-minus').onclick = () => { if (teamNames.length > MIN_TEAMS) { teamNames.pop(); SFX.pop(); renderSetup(); } };
-$('#btn-edit').onclick = () => { if (mode === 'color') { openColorEditor(); return; } renderEditor(); show('screen-editor'); };
-document.querySelectorAll('.mode-tab').forEach(b => b.onclick = () => { mode = b.dataset.mode; localStorage.setItem('qd-mode', mode); SFX.pop(); renderSetup(); });
+$('#btn-edit').onclick = () => { renderEditor(); show('screen-editor'); };
 $('#btn-menu').onclick = () => { $('#scoreboard').classList.remove('adjusting'); renderSetup(); show('screen-setup'); };
 
 $('#btn-start').onclick = async () => {
-  if (mode === 'color') { startColorGame(teamNames.map((n, i) => n.trim() || 'Team ' + (i + 1))); return; }
   const saved = loadGame();
   if (saved && !saved.finished && !await ask('Es gibt noch ein laufendes Spiel. Neues Spiel starten und das alte verwerfen?')) return;
   if (!config.categories.length || !config.categories[0].questions.length) { notify('Es gibt keine Fragen. Bitte erst Fragen anlegen.'); return; }
@@ -270,9 +267,19 @@ function renderEditor() {
   $('#cat-count').textContent = config.categories.length;
   $('#q-count').textContent = qCount();
   $('#editor').innerHTML = config.categories.map((c, ci) => `
-    <div class="panel ed-cat">
+    <div class="panel ed-cat${c.type === 'color' ? ' is-color' : ''}">
       <input data-c="${ci}" data-f="name" value="${esc(c.name)}" placeholder="Kategorie ${ci + 1}">
-      ${c.questions.map((q, qi) => `
+      <label class="ed-type"><input type="checkbox" data-c="${ci}" data-f="type" ${c.type === 'color' ? 'checked' : ''}> 🎨 Farb-Kategorie</label>
+      ${c.questions.map((q, qi) => c.type === 'color' ? `
+        <div class="ed-q">
+          <label>Punkte</label><input class="pts" type="number" step="50" data-c="${ci}" data-q="${qi}" data-f="points" value="${q.points}">
+          <label>Frage</label><input data-c="${ci}" data-q="${qi}" data-f="q" value="${esc(q.q)}" placeholder="z. B. Welche Farbe hat die Mütze?">
+          <label>Bild</label>
+          <div class="ed-img">
+            <button class="btn ghost sm" data-img-up="${ci},${qi}">📁 ${q.img ? 'Anderes Bild' : 'Bild hochladen'}</button>
+          </div>
+          ${colorEditorHTML(ci, qi, q)}
+        </div>` : `
         <div class="ed-q">
           <label>Punkte</label><input class="pts" type="number" step="50" data-c="${ci}" data-q="${qi}" data-f="points" value="${q.points}">
           <label>Frage</label><textarea rows="2" data-c="${ci}" data-q="${qi}" data-f="q" placeholder="Fragetext (optional bei Bildfragen)">${esc(q.q)}</textarea>
@@ -286,17 +293,25 @@ function renderEditor() {
           </div>
         </div>`).join('')}
     </div>`).join('');
+  drawColorEditors();
 }
 $('#editor').addEventListener('input', e => {
   const t = e.target, f = t.dataset.f;
   if (!f) return;
   const c = config.categories[+t.dataset.c];
   if (f === 'name') c.name = t.value;
+  else if (f === 'type') {
+    c.type = t.checked ? 'color' : undefined;
+    if (t.checked) c.questions.forEach(q => { if (!q.target) { q.target = [255, 0, 0]; q.tol = 45; } });
+    saveConfigSoon(); renderEditor(); return;
+  }
+  else if (f === 'tol') { const Q = c.questions[+t.dataset.q]; Q.tol = +t.value; drawColorEditor(+t.dataset.c, +t.dataset.q); }
   else c.questions[+t.dataset.q][f] = f === 'points' ? (parseInt(t.value, 10) || 0) : t.value;
   saveConfigSoon();
 });
 let imgTarget = null;
 $('#editor').addEventListener('click', e => {
+  if (e.target.dataset.cpick) { pickColorAt(e); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.imgUp) { imgTarget = b.dataset.imgUp.split(',').map(Number); $('#img-file').value = ''; $('#img-file').click(); }
   if (b.dataset.imgUrl) {
@@ -310,9 +325,11 @@ $('#editor').addEventListener('click', e => {
 $('#img-file').addEventListener('change', async e => {
   const file = e.target.files[0]; if (!file || !imgTarget) return;
   try {
-    const url = await shrinkImage(file);
-    const [ci, qi] = imgTarget;
-    config.categories[ci].questions[qi].img = url;
+    const [ci, qi] = imgTarget, cat = config.categories[ci], Q = cat.questions[qi];
+    if (cat.type === 'color') {
+      Q.img = await colorImageFromFile(file);
+      Q.target = await guessMainColor(Q.img); Q.tol = Q.tol || 45;
+    } else Q.img = await shrinkImage(file);
     await Store.set('config', config);
     renderEditor();
   } catch { notify('Das Bild konnte nicht geladen werden.'); }
@@ -348,7 +365,7 @@ $('#cat-minus').onclick = async () => {
 };
 $('#q-plus').onclick = () => {
   if (qCount() >= MAX_QS) return;
-  config.categories.forEach(c => c.questions.push(blankQ(c.questions.length)));
+  config.categories.forEach(c => c.questions.push(c.type === 'color' ? { ...blankColorQ(), points: (c.questions.length + 1) * 100 } : blankQ(c.questions.length)));
   saveConfigSoon(); renderEditor();
 };
 $('#q-minus').onclick = async () => {
@@ -376,10 +393,12 @@ $('#import-file').addEventListener('change', async e => {
     if (!Array.isArray(data.categories) || !data.categories.length) throw 0;
     const n = Math.max(...data.categories.map(c => (c.questions || []).length), 1);
     config = { categories: data.categories.map(c => ({
-      name: String(c.name || ''),
+      name: String(c.name || ''), type: c.type === 'color' ? 'color' : undefined,
       questions: Array.from({ length: n }, (_, i) => {
         const q = (c.questions || [])[i] || blankQ(i);
-        return { points: parseInt(q.points, 10) || (i + 1) * 100, q: String(q.q || ''), a: String(q.a || ''), img: String(q.img || '') };
+        const o = { points: parseInt(q.points, 10) || (i + 1) * 100, q: String(q.q || ''), a: String(q.a || ''), img: String(q.img || '') };
+        if (c.type === 'color') { o.target = Array.isArray(q.target) ? q.target.slice(0, 3).map(Number) : [255, 0, 0]; o.tol = +q.tol || 45; }
+        return o;
       }),
     })) };
     await Store.set('config', config); renderEditor();
@@ -516,6 +535,16 @@ function renderQ() {
   if (!Q) { game.cur = null; saveGame(); closeModal(); return; }
   $('#q-cat').textContent = cat.name;
   $('#q-pts').textContent = Q.points + ' Punkte';
+  const isColor = cat.type === 'color';
+  $('#qcard').classList.toggle('color-q', isColor);
+  $('#q-color').hidden = !isColor;
+  if (isColor) {
+    $('#q-img').hidden = true; $('#q-answer').hidden = true; $('#q-buzzers').innerHTML = '';
+    $('#q-text').textContent = Q.q; $('#q-text').hidden = !Q.q;
+    if (!Q.img) { $('#q-color').innerHTML = '<p class="hint">Für diese Frage ist noch kein Bild hinterlegt.</p>'; $('#q-who').innerHTML = ''; $('#q-actions').innerHTML = '<button class="btn link" data-a="cancel">Schließen</button>'; return; }
+    renderColorQ(cur, cat, Q); return;
+  }
+  $('#q-color').innerHTML = '';
   const img = $('#q-img');
   if (Q.img) { img.src = Q.img; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
   $('#q-text').textContent = Q.q;
@@ -549,6 +578,7 @@ $('#qcard').addEventListener('click', e => {
     cur.answering = +bz.dataset.buzz; cur.phase = 'answer';
     SFX.buzzer(); saveGame(); renderQ(); return;
   }
+  if (colorClick(e)) return;
   const b = e.target.closest('[data-a]'); if (!b) return;
   const pts = config.categories[cur.c].questions[cur.q].points;
   const card = $('#qcard');
@@ -603,13 +633,11 @@ function finishQuestion() {
 /* ============================================================
    SIEGER + FEUERWERK
    ============================================================ */
-let winnerFrom = 'board';
 function showWinner() {
   closeModal();
   $('#overlay').hidden = true;
   game.finished = true; game.cur = null; saveGame();
   const allDone = Object.keys(game.used).length >= config.categories.length * qCount();
-  winnerFrom = 'board';
   showWinnerScreen(game.teams, !allDone, 'Punkten');
 }
 function showWinnerScreen(teams, canGoBack, unit) {
@@ -632,13 +660,12 @@ function showWinnerScreen(teams, canGoBack, unit) {
 }
 $('#btn-new').onclick = () => {
   Fireworks.stop(); $('#winner').hidden = true;
-  if (winnerFrom === 'board') { localStorage.removeItem('qd-game'); game = null; }
-  else colorGame = null;
+  localStorage.removeItem('qd-game'); game = null;
   renderSetup(); show('screen-setup');
 };
 $('#btn-back-board').onclick = () => {
   Fireworks.stop(); $('#winner').hidden = true;
-  if (winnerFrom === 'board') { game.finished = false; saveGame(); }
+  game.finished = false; saveGame();
 };
 
 const Fireworks = {
@@ -788,6 +815,10 @@ addEventListener('DOMContentLoaded', async function init() {
   await Store.open();
   const saved = await Store.get('config');
   if (saved && Array.isArray(saved.categories) && saved.categories.length) config = saved;
-  if (typeof initColor === 'function') await initColor();
+  if (!localStorage.getItem('qd-color-cat') && !config.categories.some(c => c.type === 'color') && config.categories.length < MAX_CATS) {
+    config.categories.push(colorCategory(qCount() || 5));
+    Store.set('config', config);
+  }
+  localStorage.setItem('qd-color-cat', '1');
   renderSetup();
 });

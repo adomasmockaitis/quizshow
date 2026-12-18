@@ -1,32 +1,44 @@
 'use strict';
 /* ============================================================
-   FARB-DUELL
-   Ein Bild (Logo, Cartoon-Figur …) wird gezeigt, eine Farbe darin ist grau.
-   Jedes Team stellt nacheinander mit Reglern die Farbe ein.
-   Am Ende: alle Versuche + Original, wer am nächsten dran ist, gewinnt die Runde.
-   Nutzt Helfer aus app.js ($, esc, Store, SFX, ask, notify, show, announce …).
+   FARB-KATEGORIE
+   Eine Kategorie im Board kann eine Farb-Kategorie sein. Jede Frage dort
+   ist ein Bild (Logo, Cartoon-Figur …), in dem eine Farbe grau ist.
+   Alle Teams stellen nacheinander die Farbe mit Reglern ein; wer am
+   nächsten dran ist, bekommt die Punkte. Niemand verliert Punkte.
+   Wird VOR app.js geladen; app.js-Helfer (config, game, SFX …) werden erst beim Aufruf benutzt.
    ============================================================ */
-let colorItems = [];
-let colorGame = null;   // {teams, start, round, turn, guesses, over}
 const PUZZLE_GREY = [140, 140, 140];
 const prepCache = new Map();
+const byId = id => document.getElementById(id);
 
-/* ---------- Beispielbilder (SVG, damit sie ohne Internet gehen) ---------- */
-const exDuck = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#7cc7f2"/><rect y="220" width="400" height="80" fill="#2f7fc1"/>
+/* ---------- Beispielbilder (SVG, gehen ohne Internet) ---------- */
+const EX_SVG = {
+  duck: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#7cc7f2"/><rect y="220" width="400" height="80" fill="#2f7fc1"/>
 <ellipse cx="200" cy="205" rx="120" ry="62" fill="#ffd21f"/><circle cx="265" cy="125" r="55" fill="#ffd21f"/>
 <path d="M310 120 Q365 125 360 140 Q330 152 305 142 Z" fill="#ff5a1f"/><circle cx="278" cy="110" r="9" fill="#1a1a1a"/><circle cx="281" cy="107" r="3" fill="#fff"/>
-<path d="M110 200 Q150 160 190 205" stroke="#e6b800" stroke-width="8" fill="none" stroke-linecap="round"/></svg>`;
-const exSmiley = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#3b1a6b"/>
+<path d="M110 200 Q150 160 190 205" stroke="#e6b800" stroke-width="8" fill="none" stroke-linecap="round"/></svg>`,
+  smiley: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#3b1a6b"/>
 <circle cx="200" cy="150" r="115" fill="#ffcc00"/><ellipse cx="160" cy="120" rx="14" ry="22" fill="#3a2a00"/><ellipse cx="240" cy="120" rx="14" ry="22" fill="#3a2a00"/>
-<path d="M130 175 Q200 245 270 175" stroke="#3a2a00" stroke-width="14" fill="none" stroke-linecap="round"/></svg>`;
-const exHeart = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#ffffff"/>
+<path d="M130 175 Q200 245 270 175" stroke="#3a2a00" stroke-width="14" fill="none" stroke-linecap="round"/></svg>`,
+  frog: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#f4e9c8"/><ellipse cx="200" cy="270" rx="170" ry="30" fill="#5b8fd6"/>
+<ellipse cx="200" cy="190" rx="130" ry="85" fill="#3fae49"/><circle cx="140" cy="110" r="38" fill="#3fae49"/><circle cx="260" cy="110" r="38" fill="#3fae49"/>
+<circle cx="140" cy="106" r="22" fill="#fff"/><circle cx="260" cy="106" r="22" fill="#fff"/><circle cx="145" cy="108" r="11" fill="#111"/><circle cx="255" cy="108" r="11" fill="#111"/>
+<path d="M140 200 Q200 240 260 200" stroke="#14381a" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse cx="200" cy="230" rx="60" ry="22" fill="#f2f5c0"/></svg>`,
+  heart: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#ffffff"/>
 <path d="M200 260 C 60 170 70 60 145 60 C 180 60 200 90 200 105 C 200 90 220 60 255 60 C 330 60 340 170 200 260 Z" fill="#e11d48"/>
-<text x="200" y="292" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="22" fill="#222">LOVE BRAND</text></svg>`;
-function defaultColorItems() {
+<text x="200" y="292" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="22" fill="#222">LOVE BRAND</text></svg>`,
+  balloon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#fff4d6"/>
+<ellipse cx="200" cy="120" rx="80" ry="95" fill="#7b3fe4"/><path d="M190 212 L210 212 L200 226 Z" fill="#7b3fe4"/>
+<ellipse cx="170" cy="85" rx="16" ry="28" fill="#a57cf0"/><path d="M200 226 Q185 255 205 300" stroke="#555" stroke-width="3" fill="none"/></svg>`,
+};
+function colorExamples() {
+  const mk = (key, q, target) => ({ q, a: '', img: svgURL(EX_SVG[key]), target, tol: 45 });
   return [
-    { name: 'Gummiente', hint: 'Welche Farbe hat der Schnabel?', img: svgURL(exDuck), target: [255, 90, 31], tol: 45 },
-    { name: 'Smiley', hint: 'Welche Farbe hat das Gesicht?', img: svgURL(exSmiley), target: [255, 204, 0], tol: 45 },
-    { name: 'Herz-Logo', hint: 'Welche Farbe hat das Herz?', img: svgURL(exHeart), target: [225, 29, 72], tol: 45 },
+    mk('smiley', 'Welche Farbe hat das Gesicht?', [255, 204, 0]),
+    mk('frog', 'Welche Farbe hat der Frosch?', [63, 174, 73]),
+    mk('duck', 'Welche Farbe hat der Schnabel?', [255, 90, 31]),
+    mk('heart', 'Welche Farbe hat das Herz-Logo?', [225, 29, 72]),
+    mk('balloon', 'Welche Farbe hat der Ballon?', [123, 63, 228]),
   ];
 }
 
@@ -51,24 +63,24 @@ function rgb2lab([r, g, b]) {
 const deltaE = (a, b) => { const A = rgb2lab(a), B = rgb2lab(b); return Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]); };
 const accuracy = (g, t) => Math.max(0, Math.round(100 - deltaE(g, t)));
 
-/* ---------- Bild vorbereiten: Original-Pixel + Maske der Zielfarbe ---------- */
+/* ---------- Bild vorbereiten: Pixel + Maske der Zielfarbe ---------- */
 function loadImg(src) {
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 }
-async function prep(item) {
-  let p = prepCache.get(item.img);
+async function prep(Q) {
+  let p = prepCache.get(Q.img);
   if (!p) {
-    const img = await loadImg(item.img);
+    const img = await loadImg(Q.img);
     let w = img.naturalWidth || 400, h = img.naturalHeight || 300;
-    const s = 1000 / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s);  // auf ~1000 px bringen (auch hochskalieren)
+    const s = 1000 / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s);   // auf ~1000 px (auch hochskalieren)
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const cx = cv.getContext('2d', { willReadFrequently: true });
     cx.drawImage(img, 0, 0, w, h);
     p = { w, h, orig: cx.getImageData(0, 0, w, h) };
-    prepCache.set(item.img, p);
+    prepCache.set(Q.img, p);
   }
-  const key = item.target.join(',') + '|' + item.tol;
-  if (p.maskKey !== key) { p.mask = makeMask(p.orig, item.target, item.tol); p.maskKey = key; }
+  const key = Q.target.join(',') + '|' + Q.tol;
+  if (p.maskKey !== key) { p.mask = makeMask(p.orig, Q.target, Q.tol); p.maskKey = key; }
   return p;
 }
 function makeMask(id, t, tol) {
@@ -80,12 +92,11 @@ function makeMask(id, t, tol) {
   }
   return m;
 }
-/* Zeichnet das Bild, wobei die Ziel-Fläche in `color` erscheint (Schatten/Lichter bleiben erhalten). */
-function paint(p, item, color, canvas) {
+/* Zeichnet das Bild; die Ziel-Fläche erscheint in `color` (Schatten/Lichter bleiben). color=null: Original */
+function paint(p, Q, color, canvas) {
   canvas.width = p.w; canvas.height = p.h;
   if (!color) { canvas.getContext('2d').putImageData(p.orig, 0, 0); return; }
-  const src = p.orig.data, out = new ImageData(p.w, p.h), d = out.data, m = p.mask;
-  const lt = lum(...item.target);
+  const src = p.orig.data, out = new ImageData(p.w, p.h), d = out.data, m = p.mask, lt = lum(...Q.target);
   for (let i = 0, j = 0; i < src.length; i += 4, j++) {
     const w = m[j];
     if (!w) { d[i] = src[i]; d[i + 1] = src[i + 1]; d[i + 2] = src[i + 2]; d[i + 3] = src[i + 3]; continue; }
@@ -97,91 +108,7 @@ function paint(p, item, color, canvas) {
   }
   canvas.getContext('2d').putImageData(out, 0, 0);
 }
-
-/* ---------- Speichern / Laden ---------- */
-let ceSaveT = null;
-const saveColors = () => { clearTimeout(ceSaveT); ceSaveT = setTimeout(() => Store.set('colors', colorItems), 300); };
-async function initColor() {
-  const saved = await Store.get('colors');
-  colorItems = Array.isArray(saved) ? saved : defaultColorItems();
-}
-
-/* ============================================================
-   EDITOR
-   ============================================================ */
-function openColorEditor() { renderColorEditor(); show('screen-color-editor'); }
-function renderColorEditor() {
-  $('#ce-list').innerHTML = colorItems.length ? colorItems.map((it, i) => `
-    <div class="panel ce-item" data-i="${i}">
-      <div class="ce-row">
-        <span class="ce-num">${i + 1}</span>
-        <input class="ce-name" data-f="name" value="${esc(it.name)}" placeholder="Name, z. B. Simpsons – Homer">
-        <button class="btn danger sm" data-act="del" title="Bild löschen">✕</button>
-      </div>
-      <input class="ce-hint" data-f="hint" value="${esc(it.hint)}" placeholder="Frage, z. B. Welche Farbe hat die Mütze?">
-      <div class="ce-imgs">
-        <figure><figcaption>Original – tippe auf die Farbe</figcaption><canvas class="ce-orig" data-act="pick"></canvas></figure>
-        <figure><figcaption>So sehen es die Spieler</figcaption><canvas class="ce-prev"></canvas></figure>
-      </div>
-      <div class="ce-row">
-        <span class="ce-swatch" style="background:${rgbCss(it.target)}"></span><span class="ce-hex">Zielfarbe ${hex(it.target)}</span>
-        <label class="ce-tol">Toleranz <input type="range" min="5" max="120" value="${it.tol}" data-f="tol"></label>
-        <button class="btn ghost sm" data-act="img">📁 Bild ändern</button>
-      </div>
-    </div>`).join('') : '<p class="hint center">Noch keine Bilder. Oben auf „＋ Bild hinzufügen“ tippen.</p>';
-  colorItems.forEach((_, i) => drawEditorItem(i));
-}
-async function drawEditorItem(i) {
-  const it = colorItems[i], card = document.querySelector(`.ce-item[data-i="${i}"]`);
-  if (!card) return;
-  try {
-    const p = await prep(it);
-    paint(p, it, null, card.querySelector('.ce-orig'));
-    paint(p, it, PUZZLE_GREY, card.querySelector('.ce-prev'));
-    card.querySelector('.ce-swatch').style.background = rgbCss(it.target);
-    card.querySelector('.ce-hex').textContent = 'Zielfarbe ' + hex(it.target);
-  } catch { card.querySelector('.ce-imgs').innerHTML = '<p class="hint">Bild konnte nicht geladen werden.</p>'; }
-}
-$('#ce-list').addEventListener('input', e => {
-  const card = e.target.closest('.ce-item'), f = e.target.dataset.f; if (!card || !f) return;
-  const i = +card.dataset.i;
-  if (f === 'tol') { colorItems[i].tol = +e.target.value; drawEditorItem(i); }
-  else colorItems[i][f] = e.target.value;
-  saveColors();
-});
-let ceTarget = null;
-$('#ce-list').addEventListener('click', async e => {
-  const card = e.target.closest('.ce-item'); if (!card) return;
-  const i = +card.dataset.i, act = e.target.closest('[data-act]')?.dataset.act;
-  if (act === 'del') {
-    if (!await ask(`„${colorItems[i].name || 'Bild ' + (i + 1)}“ löschen?`)) return;
-    colorItems.splice(i, 1); saveColors(); renderColorEditor();
-  } else if (act === 'img') {
-    ceTarget = i; $('#ce-file').value = ''; $('#ce-file').click();
-  } else if (act === 'pick') {
-    const cv = e.target, r = cv.getBoundingClientRect();
-    const x = Math.floor((e.clientX - r.left) / r.width * cv.width), y = Math.floor((e.clientY - r.top) / r.height * cv.height);
-    const p = await prep(colorItems[i]), k = (y * p.w + x) * 4, d = p.orig.data;
-    colorItems[i].target = [d[k], d[k + 1], d[k + 2]];
-    SFX.pop(); saveColors(); drawEditorItem(i);
-  }
-});
-$('#ce-add').onclick = () => { ceTarget = -1; $('#ce-file').value = ''; $('#ce-file').click(); };
-$('#ce-file').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try {
-    const img = await colorImageFromFile(f);
-    if (ceTarget === -1) colorItems.push({ name: f.name.replace(/\.[^.]+$/, ''), hint: 'Welche Farbe hat …?', img, target: [128, 128, 128], tol: 45 });
-    else colorItems[ceTarget].img = img;
-    await Store.set('colors', colorItems);
-    renderColorEditor();
-    if (ceTarget === -1) {
-      notify('Jetzt im linken Bild auf die Farbe tippen, die erraten werden soll.');
-      document.querySelector('.ce-item:last-child')?.scrollIntoView({ behavior: 'smooth' });
-    }
-  } catch { notify('Das Bild konnte nicht geladen werden.'); }
-});
-/* PNG behalten (saubere Farbflächen, Transparenz), nur zu große Bilder verkleinern */
+/* Hochladen: PNG behalten (saubere Farbflächen), nur große Bilder verkleinern */
 function colorImageFromFile(file) {
   return new Promise((res, rej) => {
     const u = URL.createObjectURL(file), img = new Image();
@@ -198,124 +125,155 @@ function colorImageFromFile(file) {
     img.src = u;
   });
 }
-$('#ce-reset').onclick = async () => {
-  if (!await ask('Alle Bilder durch die Beispiele ersetzen? Deine eigenen Bilder gehen verloren.')) return;
-  colorItems = defaultColorItems(); await Store.set('colors', colorItems); renderColorEditor();
-};
-$('#ce-done').onclick = async () => { clearTimeout(ceSaveT); await Store.set('colors', colorItems); renderSetup(); show('screen-setup'); };
+
+/* Nach dem Hochladen: häufigste kräftige Farbe als Vorschlag (Hintergrund am Rand zählt nicht) */
+async function guessMainColor(src) {
+  const img = await loadImg(src), w = 120, h = Math.max(1, Math.round(120 * img.height / img.width));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
+  const d = cx.getImageData(0, 0, w, h).data, bins = new Map(), edge = new Set();
+  const binOf = i => ((d[i] >> 5) << 6) | ((d[i + 1] >> 5) << 3) | (d[i + 2] >> 5);
+  for (let x = 0; x < w; x++) { edge.add(binOf(x * 4)); edge.add(binOf(((h - 1) * w + x) * 4)); }
+  for (let y = 0; y < h; y++) { edge.add(binOf(y * w * 4)); edge.add(binOf((y * w + w - 1) * 4)); }
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 128) continue;
+    const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+    if (mx - mn < 60) continue;                      // Grau/Weiß/Schwarz überspringen
+    const b = binOf(i), e = bins.get(b) || { n: 0, r: 0, g: 0, bl: 0 };
+    e.n++; e.r += d[i]; e.g += d[i + 1]; e.bl += d[i + 2]; bins.set(b, e);
+  }
+  let best = null;
+  for (const [b, e] of bins) { const score = e.n * (edge.has(b) ? .3 : 1); if (!best || score > best.score) best = { score, e }; }
+  return best ? [best.e.r / best.e.n, best.e.g / best.e.n, best.e.bl / best.e.n].map(Math.round) : [255, 0, 0];
+}
 
 /* ============================================================
-   SPIEL
+   EDITOR-TEIL (wird aus renderEditor in app.js benutzt)
    ============================================================ */
-function startColorGame(names) {
-  if (!colorItems.length) { notify('Es gibt noch keine Bilder. Bitte erst unter „Bilder bearbeiten“ welche anlegen.'); return; }
-  localStorage.setItem('qd-names', JSON.stringify(teamNames));
-  colorGame = { teams: names.map(name => ({ name, score: 0 })), start: Math.floor(Math.random() * names.length), round: 0, turn: 0, guesses: {}, over: false };
-  SFX.start();
-  show('screen-color');
-  renderColorRound();
-  setTimeout(() => { SFX.drumroll(); announce('Es beginnt', colorGame.teams[colorGame.start].name, 2200); }, 400);
+function colorEditorHTML(ci, qi, Q) {
+  if (!Q.img) return `<div class="ed-color-hint">Bild hochladen, dann darin auf die Farbe tippen, die erraten werden soll.</div>`;
+  return `<div class="ed-color">
+      <figure><figcaption>Original – auf die Farbe tippen</figcaption><canvas data-cpick="${ci},${qi}"></canvas></figure>
+      <figure><figcaption>So sehen es die Spieler</figcaption><canvas data-cprev="${ci},${qi}"></canvas></figure>
+      <div class="ed-color-row">
+        <span class="ce-swatch" data-cswatch="${ci},${qi}" style="background:${rgbCss(Q.target)}"></span>
+        <span class="ce-hex" data-chex="${ci},${qi}">${hex(Q.target)}</span>
+        <label class="ce-tol">Toleranz <input type="range" min="5" max="120" value="${Q.tol}" data-c="${ci}" data-q="${qi}" data-f="tol"></label>
+      </div>
+    </div>`;
 }
-$('#btn-resume-color').onclick = () => { show('screen-color'); renderColorRound(); };
-const cgOrder = () => { const n = colorGame.teams.length; return Array.from({ length: n }, (_, k) => (colorGame.start + colorGame.round + k) % n); };
-const cgCurrent = () => cgOrder()[colorGame.turn];
-let cgColor = [140, 140, 140], cgHSL = { h: 0, s: 0, l: 55 };
+async function drawColorEditor(ci, qi) {
+  const Q = config.categories[ci].questions[qi], k = `${ci},${qi}`;
+  const o = document.querySelector(`[data-cpick="${k}"]`), pv = document.querySelector(`[data-cprev="${k}"]`);
+  if (!o || !Q.img) return;
+  try {
+    const p = await prep(Q);
+    paint(p, Q, null, o); paint(p, Q, PUZZLE_GREY, pv);
+    document.querySelector(`[data-cswatch="${k}"]`).style.background = rgbCss(Q.target);
+    document.querySelector(`[data-chex="${k}"]`).textContent = hex(Q.target);
+  } catch { o.closest('.ed-color').innerHTML = '<p class="hint">Bild konnte nicht geladen werden.</p>'; }
+}
+function drawColorEditors() {
+  document.querySelectorAll('[data-cpick]').forEach(cv => { const [ci, qi] = cv.dataset.cpick.split(',').map(Number); drawColorEditor(ci, qi); });
+}
+async function pickColorAt(e) {
+  const cv = e.target, [ci, qi] = cv.dataset.cpick.split(',').map(Number), Q = config.categories[ci].questions[qi];
+  const r = cv.getBoundingClientRect();
+  const x = Math.min(cv.width - 1, Math.floor((e.clientX - r.left) / r.width * cv.width));
+  const y = Math.min(cv.height - 1, Math.floor((e.clientY - r.top) / r.height * cv.height));
+  const p = await prep(Q), k = (y * p.w + x) * 4, d = p.orig.data;
+  Q.target = [d[k], d[k + 1], d[k + 2]];
+  SFX.pop(); saveConfigSoon(); drawColorEditor(ci, qi);
+}
 
-async function renderColorRound() {
-  const g = colorGame, it = colorItems[g.round];
-  if (!it) { finishColorGame(); return; }
-  $('#cg-reveal').hidden = true;
-  $('#cg-main').hidden = false;
-  $('#cg-round').textContent = `Bild ${g.round + 1} / ${colorItems.length}`;
-  $('#cg-q').textContent = it.hint || 'Welche Farbe ist das?';
-  renderColorScores();
-  if (g.turn >= g.teams.length) { revealColorRound(); return; }
-  const ti = cgCurrent();
-  cgHSL = { h: Math.floor(Math.random() * 360), s: 0, l: 55 };
-  $('#cg-panel').innerHTML = `
-    <div class="cg-team" style="--tc:${TEAM_COLORS[ti]}"><span>${esc(g.teams[ti].name)}</span> ist dran</div>
-    <div class="cg-swatch" id="cg-swatch"></div>
-    <label class="cg-slider">Farbton<input type="range" id="cg-h" min="0" max="360" value="${cgHSL.h}"></label>
-    <label class="cg-slider">Sättigung<input type="range" id="cg-s" min="0" max="100" value="${cgHSL.s}"></label>
-    <label class="cg-slider">Helligkeit<input type="range" id="cg-l" min="0" max="100" value="${cgHSL.l}"></label>
-    <button class="btn gold big" id="cg-lock">✔ Farbe festlegen</button>
-    <div class="cg-progress">${cgOrder().map((t, k) => `<span class="${k < g.turn ? 'done' : k === g.turn ? 'now' : ''}" style="--tc:${TEAM_COLORS[t]}">${k < g.turn ? '✓' : k === g.turn ? '🎨' : '⏳'} ${esc(g.teams[t].name)}</span>`).join('')}</div>`;
-  ['h', 's', 'l'].forEach(k => $('#cg-' + k).addEventListener('input', e => { cgHSL[k] = +e.target.value; updateGuess(); }));
-  $('#cg-lock').onclick = lockGuess;
-  updateGuess();
+/* ============================================================
+   FARB-FRAGE IM SPIEL (wird aus renderQ in app.js benutzt)
+   cur.phase: 'color' (Teams tippen nacheinander) → 'done' (Auflösung)
+   ============================================================ */
+let cgHSL = { h: 0, s: 0, l: 55 }, cgColor = PUZZLE_GREY, cgRaf = 0;
+function renderColorQ(cur, cat, Q) {
+  const box = byId('q-color'), act = byId('q-actions'), who = byId('q-who');
+  if (!cur.order) {
+    const n = game.teams.length;
+    cur.order = Array.from({ length: n }, (_, k) => (cur.picker + k) % n);
+    cur.cturn = 0; cur.guesses = {}; cur.phase = 'color';
+  }
+  if (cur.phase === 'color') {
+    const ti = cur.order[cur.cturn];
+    cgHSL = { h: Math.floor(Math.random() * 360), s: 0, l: 55 };
+    who.innerHTML = `🎨 ${teamSpan(ti)} ist dran <small class="cg-count">(${cur.cturn + 1}/${cur.order.length})</small>`;
+    box.innerHTML = `
+      <div class="qc-main">
+        <div class="qc-stage"><canvas id="cg-canvas"></canvas></div>
+        <div class="qc-panel">
+          <div class="cg-swatch" id="cg-swatch"></div>
+          <label class="cg-slider">Farbton<input type="range" id="cg-h" min="0" max="360" value="${cgHSL.h}"></label>
+          <label class="cg-slider">Sättigung<input type="range" id="cg-s" min="0" max="100" value="${cgHSL.s}"></label>
+          <label class="cg-slider">Helligkeit<input type="range" id="cg-l" min="0" max="100" value="${cgHSL.l}"></label>
+          <button class="btn gold big" data-ca="lock">✔ Farbe festlegen</button>
+          <div class="cg-progress">${cur.order.map((t, k) => `<span class="${k < cur.cturn ? 'done' : k === cur.cturn ? 'now' : ''}" style="--tc:${TEAM_COLORS[t]}">${k < cur.cturn ? (cur.guesses[t] ? '✓' : '–') : k === cur.cturn ? '🎨' : '⏳'} ${esc(game.teams[t].name)}</span>`).join('')}</div>
+          <button class="btn link" data-ca="skip">Team auslassen</button>
+        </div>
+      </div>`;
+    act.innerHTML = cur.cturn === 0 ? `<button class="btn link" data-a="cancel">Abbrechen (versehentlich geöffnet)</button>` : '';
+    updateGuess(Q);
+  } else {
+    who.innerHTML = cur.msg || '';
+    renderColorReveal(cur, Q);
+    act.innerHTML = `<button class="btn gold" data-a="next">Weiter ➜</button>`;
+  }
 }
-let cgRaf = 0;
-async function updateGuess() {
+async function updateGuess(Q) {
   cgColor = hsl2rgb(cgHSL.h, cgHSL.s, cgHSL.l);
-  $('#cg-swatch').style.background = rgbCss(cgColor);
-  const full = `hsl(${cgHSL.h} 100% 50%)`, mid = `hsl(${cgHSL.h} ${cgHSL.s}% 50%)`;
-  $('#cg-h').style.background = 'linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)';
-  $('#cg-s').style.background = `linear-gradient(90deg,hsl(${cgHSL.h} 0% ${cgHSL.l}%),hsl(${cgHSL.h} 100% ${cgHSL.l}%))`;
-  $('#cg-l').style.background = `linear-gradient(90deg,#000,${mid},#fff)`;
-  void full;
+  const sw = byId('cg-swatch'); if (!sw) return;
+  sw.style.background = rgbCss(cgColor);
+  byId('cg-h').style.background = 'linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)';
+  byId('cg-s').style.background = `linear-gradient(90deg,hsl(${cgHSL.h} 0% ${cgHSL.l}%),hsl(${cgHSL.h} 100% ${cgHSL.l}%))`;
+  byId('cg-l').style.background = `linear-gradient(90deg,#000,hsl(${cgHSL.h} ${cgHSL.s}% 50%),#fff)`;
+  const p = await prep(Q);
   cancelAnimationFrame(cgRaf);
-  const it = colorItems[colorGame.round], p = await prep(it);
-  cgRaf = requestAnimationFrame(() => paint(p, it, cgColor, $('#cg-canvas')));
+  cgRaf = requestAnimationFrame(() => { const cv = byId('cg-canvas'); if (cv) paint(p, Q, cgColor, cv); });
 }
-function lockGuess() {
-  const g = colorGame;
-  g.guesses[cgCurrent()] = cgColor.map(Math.round);
-  g.turn++;
+document.addEventListener('input', e => {
+  const k = { 'cg-h': 'h', 'cg-s': 's', 'cg-l': 'l' }[e.target.id];
+  if (!k || !game?.cur) return;
+  cgHSL[k] = +e.target.value;
+  updateGuess(config.categories[game.cur.c].questions[game.cur.q]);
+});
+/* Klicks in der Farb-Frage. Gibt true zurück, wenn der Klick hierher gehörte. */
+function colorClick(e) {
+  const b = e.target.closest('[data-ca]'); if (!b) return false;
+  const cur = game.cur, Q = config.categories[cur.c].questions[cur.q];
+  if (cur.phase !== 'color') return true;
+  const ti = cur.order[cur.cturn];
+  if (b.dataset.ca === 'lock') cur.guesses[ti] = cgColor.map(Math.round);
+  cur.cturn++;
   SFX.pop();
-  if (g.turn < g.teams.length) announce('Jetzt dran', g.teams[cgCurrent()].name, 1200);
-  renderColorRound();
+  if (cur.cturn >= cur.order.length) finishColorQ(cur, Q);
+  else announce('Jetzt dran', game.teams[cur.order[cur.cturn]].name, 1100);
+  saveGame(); renderQ();
+  return true;
 }
-$('#cg-skip').onclick = () => {
-  const g = colorGame; if (!g || g.turn >= g.teams.length || !$('#cg-reveal').hidden) return;
-  g.turn++; SFX.pop(); renderColorRound();
-};
-$('#cg-menu').onclick = () => { renderSetup(); show('screen-setup'); };
-$('#cg-end').onclick = async () => { if (await ask('Farb-Duell beenden und den Sieger auswerten?')) finishColorGame(); };
-
-async function revealColorRound() {
-  const g = colorGame, it = colorItems[g.round], p = await prep(it);
-  $('#cg-main').hidden = true;
-  const res = Object.entries(g.guesses).map(([ti, c]) => ({ ti: +ti, c, acc: accuracy(c, it.target), dE: deltaE(c, it.target) }))
-    .sort((a, b) => a.dE - b.dE);
-  const best = res.length ? res[0].dE : null;
-  const winners = res.filter(r => r.dE - best < .5);
-  if (!g.scored) { winners.forEach(r => g.teams[r.ti].score++); g.scored = true; }
-  renderColorScores();
-  const box = $('#cg-reveal');
-  box.innerHTML = `
-    <div class="cg-cards">
-      <figure class="cg-card original"><canvas></canvas><figcaption><b>ORIGINAL</b><span class="cg-chip" style="background:${rgbCss(it.target)}"></span>${hex(it.target)}</figcaption></figure>
-      ${res.map((r, k) => `<figure class="cg-card${winners.includes(r) ? ' win' : ''}" style="--tc:${TEAM_COLORS[r.ti]};--rd:${.4 + k * .25}s">
-        ${winners.includes(r) ? '<div class="cg-crown">👑</div>' : ''}
-        <canvas data-ti="${r.ti}"></canvas>
-        <figcaption><b style="color:var(--tc)">${esc(g.teams[r.ti].name)}</b><span class="cg-chip" style="background:${rgbCss(r.c)}"></span><span class="cg-acc">${r.acc} %</span></figcaption></figure>`).join('')}
-    </div>
-    <div class="cg-verdict">${winners.length ? `🏆 ${winners.map(w => esc(g.teams[w.ti].name)).join(' & ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'} die Runde!` : 'Kein Team hat getippt.'}</div>
-    <div class="row"><button class="btn gold big" id="cg-next" style="width:auto">${g.round + 1 < colorItems.length ? 'Nächstes Bild ➜' : '🏆 Zur Siegerehrung'}</button></div>`;
-  box.hidden = false;
-  paint(p, it, null, box.querySelector('.original canvas'));
-  box.querySelectorAll('canvas[data-ti]').forEach(cv => paint(p, it, g.guesses[cv.dataset.ti], cv));
+function finishColorQ(cur, Q) {
+  const res = Object.entries(cur.guesses).map(([ti, c]) => ({ ti: +ti, c, acc: accuracy(c, Q.target), dE: deltaE(c, Q.target) })).sort((a, b) => a.dE - b.dE);
+  const winners = res.length ? res.filter(r => r.dE - res[0].dE < .5).map(r => r.ti) : [];
+  cur.res = res; cur.winners = winners; cur.phase = 'done';
+  winners.forEach(ti => changeScore(ti, Q.points));
+  cur.msg = winners.length
+    ? `🏆 ${winners.map(teamSpan).join(' & ')} ${winners.length > 1 ? 'sind' : 'ist'} am nächsten dran: +${Q.points}`
+    : 'Kein Team hat getippt.';
   SFX.drumroll();
-  setTimeout(() => { SFX.correct(); SFX.applause(); }, 1600);
-  $('#cg-next').onclick = () => {
-    g.round++; g.turn = 0; g.guesses = {}; g.scored = false;
-    if (g.round >= colorItems.length) { finishColorGame(); return; }
-    renderColorRound();
-    announce('Jetzt dran', g.teams[cgCurrent()].name, 1300);
-  };
+  setTimeout(() => { SFX.correct(); if (winners.length) SFX.applause(); }, 1500);
 }
-function renderColorScores() {
-  const g = colorGame;
-  const now = g.turn < g.teams.length && $('#cg-reveal').hidden ? cgCurrent() : -1;
-  $('#cg-scores').innerHTML = g.teams.map((t, i) => `
-    <div class="team-card${i === now ? ' active' : ''}" style="--tc:${TEAM_COLORS[i]}">
-      <div class="tname">${esc(t.name)}</div><div class="tscore">${t.score}</div>
-    </div>`).join('');
-}
-function finishColorGame() {
-  const g = colorGame; if (!g) return;
-  g.over = true;
-  $('#cg-reveal').hidden = true;
-  winnerFrom = 'color';
-  showWinnerScreen(g.teams, false, 'Punkten');
+async function renderColorReveal(cur, Q) {
+  const box = byId('q-color'), p = await prep(Q);
+  box.innerHTML = `<div class="cg-cards">
+      <figure class="cg-card original"><canvas></canvas><figcaption><b>ORIGINAL</b><span class="cg-chip" style="background:${rgbCss(Q.target)}"></span>${hex(Q.target)}</figcaption></figure>
+      ${cur.res.map((r, k) => `<figure class="cg-card${cur.winners.includes(r.ti) ? ' win' : ''}" style="--tc:${TEAM_COLORS[r.ti]};--rd:${.4 + k * .25}s">
+        ${cur.winners.includes(r.ti) ? '<div class="cg-crown">👑</div>' : ''}
+        <canvas data-ti="${r.ti}"></canvas>
+        <figcaption><b style="color:var(--tc)">${esc(game.teams[r.ti].name)}</b><span class="cg-chip" style="background:${rgbCss(r.c)}"></span><span class="cg-acc">${r.acc} %</span></figcaption></figure>`).join('')}
+    </div>`;
+  paint(p, Q, null, box.querySelector('.original canvas'));
+  box.querySelectorAll('canvas[data-ti]').forEach(cv => paint(p, Q, cur.guesses[cv.dataset.ti], cv));
 }
