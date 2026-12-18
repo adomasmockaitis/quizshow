@@ -10,7 +10,7 @@ I18N.en = {
   'setup.hint': '{cats} categories · {qs} questions', 'setup.teamPh': 'Team {n}', 'setup.emoji': 'Pick emoji',
 
   'ed.cats': 'Categories', 'ed.qs': 'Questions per category', 'ed.autopoints': 'Points 100/200/300…',
-  'ed.autopointsTitle': 'Sets points to 100, 200, 300 …', 'ed.export': '⬇ Export', 'ed.import': '⬆ Import',
+  'ed.autopointsTitle': 'Sets points to 100, 200, 300 …', 'ed.exportFile': 'quizshow-questions.json', 'ed.export': '⬇ Export', 'ed.import': '⬆ Import',
   'ed.reset': '↺ Examples', 'ed.done': '✔ Done',
   'ed.hint': 'Everything is saved automatically in this browser. For picture questions, just upload an image or paste an image link on the question (the question text can be left blank).',
   'ed.catPh': 'Category {n}', 'ed.colorCat': '🎨 Color category', 'ed.points': 'Points', 'ed.question': 'Question',
@@ -75,7 +75,7 @@ I18N.en = {
   'p.newCode': '↻ New code', 'p.close': '✔ Done',
   'p.info': 'Each team opens the page on a phone and picks their team. Phones let you pick tiles, buzz in, adjust colors, and wager in the final round.',
 
-  'h.join': 'Join', 'h.codePh': 'Room code', 'h.pickTeam': 'Which team are you?', 'h.wrongCode': 'Room not found. Check the code.',
+  'h.hostGone': 'The TV is not connected right now …', 'h.join': 'Join', 'h.codePh': 'Room code', 'h.pickTeam': 'Which team are you?', 'h.wrongCode': 'Room not found. Check the code.',
   'h.connecting': 'Connecting …', 'h.offline': 'Connection lost – reconnecting …', 'h.wait': 'Waiting for the game …',
   'h.yourPick': 'Your turn! Pick a tile:', 'h.otherPick': '{team} is picking a tile …', 'h.answering': '{team} is answering …',
   'h.youAnswer': 'You\'re up – say your answer out loud!', 'h.buzz': 'BUZZ!', 'h.buzzed': 'Buzzed!',

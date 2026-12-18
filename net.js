@@ -29,6 +29,7 @@ const Net = {
     if (this.online) {
       const db = await this.db(), room = db.ref('rooms/' + code);
       await room.child('meta').set({ ts: firebase.database.ServerValue.TIMESTAMP });
+      room.onDisconnect().remove();   // Tab zu → Raum wird gelöscht, nichts bleibt liegen
       const evRef = room.child('events');
       evRef.on('child_added', s => { try { L.evCb(JSON.parse(s.val())); } catch {} s.ref.remove(); });
       room.child('clients').on('value', s => {
@@ -39,10 +40,10 @@ const Net = {
       L.publish = st => {
         L.last = JSON.stringify(st);
         if (L.timer) return;
-        L.timer = setTimeout(() => { L.timer = 0; room.child('state').set(L.last); }, 120);
+        L.timer = setTimeout(() => { L.timer = 0; if (L.last !== L.sent) { L.sent = L.last; room.child('state').set(L.last); } }, 120);
       };
       L.setMedia = (name, v) => { if (L.media[name] === v) return; L.media[name] = v; room.child('media/' + name).set(v == null ? null : JSON.stringify(v)); };
-      L.close = async () => { evRef.off(); room.child('clients').off(); await room.remove(); };
+      L.close = async () => { clearTimeout(L.timer); L.timer = 0; L.last = null; evRef.off(); room.child('clients').off(); room.onDisconnect().cancel(); await room.remove(); };
     } else {
       const ch = new BroadcastChannel('qs-room-' + code), seen = {};
       ch.onmessage = ({ data: m }) => {
@@ -66,24 +67,30 @@ const Net = {
 
   /* ---------- Handy ---------- */
   async join(code, cid) {
-    const L = { code, stCb: () => {}, mCb: {}, connCb: () => {}, info: {}, st: null, mv: {} };
+    const L = { code, stCb: () => {}, mCb: {}, connCb: () => {}, goneCb: () => {}, info: {}, st: null, mv: {} };
     const gotState = v => { L.st = v; L.stCb(v); }, gotMedia = (n, v) => { L.mv[n] = v; (L.mCb[n] || (() => {}))(v); };
     if (this.online) {
       const db = await this.db(), room = db.ref('rooms/' + code);
       const meta = await room.child('meta').once('value');
       if (!meta.exists()) return null;
-      room.child('state').on('value', s => { const v = s.val(); if (v) gotState(JSON.parse(v)); });
-      room.child('media').on('child_added', s => gotMedia(s.key, JSON.parse(s.val())));
-      room.child('media').on('child_changed', s => gotMedia(s.key, JSON.parse(s.val())));
-      room.child('media').on('child_removed', s => gotMedia(s.key, null));
+      const pj = v => { try { return JSON.parse(v); } catch { return null; } };
+      const subs = [];
+      const on = (ref, ev, cb) => { ref.on(ev, cb); subs.push([ref, ev, cb]); };
+      on(room.child('state'), 'value', s => { const v = pj(s.val()); if (v) gotState(v); });
+      on(room.child('media'), 'child_added', s => gotMedia(s.key, pj(s.val())));
+      on(room.child('media'), 'child_changed', s => gotMedia(s.key, pj(s.val())));
+      on(room.child('media'), 'child_removed', s => gotMedia(s.key, null));
       const me = room.child('clients/' + cid);
-      db.ref('.info/connected').on('value', s => {
+      let alive = true;
+      // Fernseher neu geladen: Raum ist kurz weg und kommt mit demselben Code zurück
+      on(room.child('meta'), 'value', s => { L.goneCb(!s.exists()); if (s.exists() && alive) me.set(JSON.stringify(L.info)); });
+      on(db.ref('.info/connected'), 'value', s => {
         L.connCb(!!s.val());
-        if (s.val()) { me.onDisconnect().remove(); me.set(JSON.stringify(L.info)); }
+        if (s.val() && alive) { me.onDisconnect().remove(); me.set(JSON.stringify(L.info)); }
       });
       L.send = e => room.child('events').push(JSON.stringify({ ...e, cid }));
       L.setInfo = info => { L.info = info; me.set(JSON.stringify(info)); };
-      L.close = () => { me.remove(); room.off(); };
+      L.close = () => { alive = false; subs.forEach(([r, ev, cb]) => r.off(ev, cb)); me.onDisconnect().cancel(); me.remove(); };
     } else {
       const ch = new BroadcastChannel('qs-room-' + code);
       let got = false;
@@ -101,6 +108,7 @@ const Net = {
       L.setInfo = info => { L.info = info; ping(); };
       L.close = () => { clearInterval(pi); ch.postMessage({ k: 'bye', id: cid }); ch.close(); };
     }
+    L.onGone = cb => L.goneCb = cb;
     L.onState = cb => { L.stCb = cb; if (L.st) cb(L.st); };
     L.onMedia = (name, cb) => { L.mCb[name] = cb; if (name in L.mv) cb(L.mv[name]); };
     L.onConn = cb => L.connCb = cb;

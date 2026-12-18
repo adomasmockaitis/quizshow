@@ -54,3 +54,9 @@ body.phone{overflow-y:auto;overflow-x:hidden;min-height:100%;height:auto;padding
 .ph-text{width:100%;font-size:1.2rem;padding:14px;border-radius:14px;background:rgba(0,0,0,.4);border:2px solid rgba(var(--gold-rgb),.5);color:#fff;outline:none}
 .ph-switch{align-self:center;color:var(--muted);text-decoration:underline;background:none;font-size:.85rem;margin-top:10px}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}}
+.ph-board-wrap{overflow-x:auto;margin:0 -4px;padding:0 4px 6px}
+.ph-cat{font-size:.7rem}
+.ph-langs button{min-width:40px;min-height:36px}
+.ph-buzz{width:min(68vw,45vh,300px);font-size:clamp(1.6rem,9vw,2.4rem)}
+.ph-text,.ph-code-in{user-select:text;-webkit-user-select:text}
+.ph-team,.ph-me b{overflow-wrap:anywhere}

@@ -4,6 +4,8 @@
    Zeigt immer nur, was das eigene Team gerade tun kann.
    ============================================================ */
 const $ = s => document.querySelector(s);
+const num = v => Number(v) || 0;
+const col = v => /^#[0-9a-f]{3,8}$/i.test(v || '') ? v : '#fff';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cid = localStorage.getItem('qs-cid') || (() => { const v = Math.random().toString(36).slice(2, 10); localStorage.setItem('qs-cid', v); return v; })();
 let link = null, code = '', team = null, st = null, viewKey = '', pending = {};
@@ -14,7 +16,7 @@ function renderLangs() {
 }
 $('#langs').onclick = e => {
   const b = e.target.closest('[data-l]'); if (!b) return;
-  setLang(b.dataset.l); renderLangs(); viewKey = ''; render();
+  setLang(b.dataset.l); renderLangs(); document.title = t('app.title') + ' 📱'; viewKey = ''; render();
   if (link && team != null) link.setInfo({ team, lang: LANG });
 };
 
@@ -36,6 +38,7 @@ async function join(c) {
   const saved = localStorage.getItem('qs-phone-team-' + code);
   team = saved != null ? +saved : null;
   link.onConn(ok => status(ok ? '' : t('h.offline')));
+  if (link.onGone) link.onGone(gone => status(gone ? t('h.hostGone') : ''));
   link.onState(s => { st = s; render(); });
   link.onMedia('puzzle', p => { puzzle.set(p); });
   if (team != null) link.setInfo({ team, lang: LANG });
@@ -55,13 +58,13 @@ function render() {
   if (st.theme) document.documentElement.dataset.theme = st.theme;
   if (team == null || !st.teams[team]) {
     view('v-team');
-    $('#teams').innerHTML = st.teams.map((tm, i) => `<button class="ph-team" data-team="${i}" style="--tc:${tm.color}"><span>${tm.emoji}</span>${esc(tm.name)}</button>`).join('');
+    $('#teams').innerHTML = st.teams.map((tm, i) => `<button class="ph-team" data-team="${i}" style="--tc:${col(tm.color)}"><span>${esc(tm.emoji)}</span>${esc(tm.name)}</button>`).join('');
     return;
   }
   view('v-main');
   const me = st.teams[team];
-  $('#me').style.setProperty('--tc', me.color);
-  $('#me').innerHTML = `<span class="e">${me.emoji}</span><b>${esc(me.name)}</b><span class="s">${me.score}</span>`;
+  $('#me').style.setProperty('--tc', col(me.color));
+  $('#me').innerHTML = `<span class="e">${esc(me.emoji)}</span><b>${esc(me.name)}</b><span class="s">${num(me.score)}</span>`;
 
   // Welche Ansicht? Nur neu aufbauen, wenn sie sich ändert (sonst springen die Regler zurück)
   let k, html;
@@ -69,7 +72,7 @@ function render() {
   if (st.screen === 'menu') { k = 'menu'; html = msg('⏳', t('h.menu')); }
   else if (st.screen === 'winner') {
     k = 'win' + st.winners;
-    html = msg('🏆', t('h.gameOver'), (st.winners || []).map(i => t('h.winner', { team: st.teams[i].emoji + ' ' + esc(st.teams[i].name) })).join('<br>'));
+    html = msg('🏆', t('h.gameOver'), (st.winners || []).map(i => t('h.winner', { team: esc(st.teams[i].emoji) + ' ' + esc(st.teams[i].name) })).join('<br>'));
   }
   else if (F) {
     if (F.phase === 'wager') {
@@ -79,8 +82,8 @@ function render() {
         <div class="ph-big-title">${t('h.final')}</div>
         <div class="ph-sub">${esc(F.cat || '')}</div>
         <label class="ph-label">${t('h.wager')}</label>
-        <div class="ph-wager"><b id="wv">0</b><small>/ ${F.max[team]}</small></div>
-        <input type="range" id="wr" min="0" max="${F.max[team]}" step="${F.max[team] >= 500 ? 50 : 10}" value="0">
+        <div class="ph-wager"><b id="wv">0</b><small>/ ${num(F.max[team])}</small></div>
+        <input type="range" id="wr" min="0" max="${num(F.max[team])}" step="5" value="0">
         <button class="btn gold big" id="ws">${t('h.wagerSend')}</button>`;
     } else if (F.phase === 'question') {
       const done = F.answered.includes(team) || pending.answer;
@@ -107,23 +110,23 @@ function render() {
   else if (q) {
     if (q.phase === 'answer') {
       k = 'qa' + q.answering;
-      html = q.answering === team ? msg('🎤', t('h.youAnswer'), esc(q.text)) : msg('⏳', t('h.answering', { team: st.teams[q.answering].emoji + ' ' + esc(st.teams[q.answering].name) }), esc(q.text));
-      if (q.answering !== team && pending.buzz) html = msg('😅', t('h.tooLate', { team: st.teams[q.answering].emoji + ' ' + esc(st.teams[q.answering].name) }));
+      html = q.answering === team ? msg('🎤', t('h.youAnswer'), esc(q.text)) : msg('⏳', t('h.answering', { team: esc(st.teams[q.answering].emoji) + ' ' + esc(st.teams[q.answering].name) }), esc(q.text));
+      if (q.answering !== team && pending.buzz) html = msg('😅', t('h.tooLate', { team: esc(st.teams[q.answering].emoji) + ' ' + esc(st.teams[q.answering].name) }));
     } else if (q.phase === 'steal') {
       const out = q.attempted.includes(team);
       k = 'qs' + out + q.attempted.length;
-      html = out ? msg('🙊', t('h.done')) : `<div class="ph-q">${esc(q.text)}</div><button class="ph-buzz" id="bz" style="--tc:${me.color}"><span>${t('h.buzz')}</span></button>`;
+      html = out ? msg('🙊', t('h.done')) : `<div class="ph-q">${esc(q.text)}</div><button class="ph-buzz" id="bz" style="--tc:${col(me.color)}"><span>${t('h.buzz')}</span></button>`;
     } else { k = 'qd'; html = msg('📺', t('h.lookTv')); }
   }
   else if (st.screen === 'board') {
     const mine = st.turn === team && !st.rolling;
     k = 'b' + mine + JSON.stringify(st.board.map(c => c.tiles.map(x => x[1] ? 1 : 0)));
     html = mine ? `<div class="ph-big-title">${t('h.yourPick')}</div>
-      <div class="ph-board" style="grid-template-columns:repeat(${st.board.length},1fr)">
+      <div class="ph-board-wrap"><div class="ph-board" style="grid-template-columns:repeat(${st.board.length},minmax(52px,1fr))">
         ${st.board.map(c => `<div class="ph-cat">${esc(c.name)}</div>`).join('')}
-        ${st.board[0].tiles.map((_, qi) => st.board.map((c, ci) => `<button class="ph-tile" data-c="${ci}" data-q="${qi}" ${c.tiles[qi][1] ? 'disabled' : ''}>${c.tiles[qi][1] ? '' : c.tiles[qi][0]}</button>`).join('')).join('')}
-      </div>`
-      : msg('👀', t('h.otherPick', { team: st.teams[st.turn].emoji + ' ' + esc(st.teams[st.turn].name) }));
+        ${st.board[0].tiles.map((_, qi) => st.board.map((c, ci) => `<button class="ph-tile" data-c="${ci}" data-q="${qi}" ${c.tiles[qi][1] ? 'disabled' : ''}>${c.tiles[qi][1] ? '' : num(c.tiles[qi][0])}</button>`).join('')).join('')}
+      </div></div>`
+      : msg('👀', t('h.otherPick', { team: esc(st.teams[st.turn].emoji) + ' ' + esc(st.teams[st.turn].name) }));
   }
   else { k = 'wait'; html = msg('⏳', t('h.wait')); }
 
@@ -132,7 +135,7 @@ function render() {
     if (!k.startsWith('fw')) delete pending.wager;
     if (!k.startsWith('fq')) delete pending.answer;
     if (!k.startsWith('c')) delete pending.color;
-    if (!k.startsWith('q')) delete pending.buzz;
+    if (!k.startsWith('qa')) delete pending.buzz;
     viewKey = k;
     $('#body').innerHTML = html;
     if ($('#pc')) colorUI();
@@ -144,9 +147,9 @@ const msg = (icon, text, sub) => `<div class="ph-msg"><div class="i">${icon}</di
 $('#body').addEventListener('click', e => {
   if (!link) return;
   const tile = e.target.closest('.ph-tile');
-  if (tile && !tile.disabled) { vibrate(25); link.send({ t: 'pick', team, c: +tile.dataset.c, q: +tile.dataset.q }); return; }
+  if (tile && !tile.disabled) { $('#body').querySelectorAll('.ph-tile').forEach(b => b.disabled = true); vibrate(25); link.send({ t: 'pick', team, c: +tile.dataset.c, q: +tile.dataset.q }); return; }
   const id = e.target.closest('button')?.id;
-  if (id === 'bz') { vibrate(80); pending.buzz = true; link.send({ t: 'buzz', team }); $('#body').innerHTML = msg('🔔', t('h.buzzed')); return; }
+  if (id === 'bz') { vibrate(80); pending.buzz = true; link.send({ t: 'buzz', team }); $('#body').innerHTML = msg('🔔', t('h.buzzed')); viewKey = 'buzzed'; return; }
   if (id === 'ws') { vibrate(30); pending.wager = true; link.send({ t: 'wager', team, n: +$('#wr').value }); viewKey = ''; render(); return; }
   if (id === 'as') { const v = $('#at').value.trim(); if (!v) return; vibrate(30); pending.answer = true; link.send({ t: 'answer', team, text: v }); viewKey = ''; render(); return; }
   if (id === 'cs') { vibrate(30); pending.color = true; link.send({ t: 'color', team, rgb: cur.color.map(Math.round) }); viewKey = ''; render(); return; }
@@ -206,7 +209,7 @@ function paintPhone() {
 }
 
 /* ---------- Start ---------- */
-applyI18n(); renderLangs();
+applyI18n(); renderLangs(); document.title = t('app.title') + ' 📱';
 const urlCode = new URLSearchParams(location.search).get('r') || localStorage.getItem('qs-phone-room') || '';
 $('#code').value = urlCode;
 if (urlCode) join(urlCode); else view('v-join');

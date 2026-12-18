@@ -410,7 +410,7 @@ main{flex:1;min-height:0;position:relative}
 /* ---------- Joker ---------- */
 .qpts.joker{background:linear-gradient(180deg,#ffe4f3,#ff6fb5 50%,#b0186b);color:#2a0016;animation:jokerGlow 1s ease-in-out infinite alternate}
 @keyframes jokerGlow{to{box-shadow:0 0 22px #ff6fb5}}
-.tile.joker-used::after{content:"🃏";position:absolute;right:6px;top:4px;font-size:.9rem;opacity:.9;filter:none}
+.tile.joker-used::after{display:block;content:"🃏";position:absolute;right:6px;top:4px;font-size:.9rem;opacity:.9;filter:none}
 
 /* ---------- Finalrunde ---------- */
 .qfinal{width:100%}
@@ -443,3 +443,7 @@ main{flex:1;min-height:0;position:relative}
 .guide-sec p{margin-top:8px;color:var(--muted)}
 .guide-sec b{color:#fff}
 #guide-close{align-self:center}
+
+/* ---------- Bedienbarkeit ---------- */
+:is(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}}

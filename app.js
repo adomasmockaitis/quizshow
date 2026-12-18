@@ -404,7 +404,7 @@ $('#btn-reset').onclick = async () => {
 $('#btn-export').onclick = () => {
   const blob = new Blob([JSON.stringify(config, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'quizshow-fragen.json'; a.click();
+  a.href = URL.createObjectURL(blob); a.download = t('ed.exportFile'); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 $('#btn-import').onclick = () => { $('#import-file').value = ''; $('#import-file').click(); };
@@ -456,7 +456,7 @@ $('#board').addEventListener('click', e => {
 });
 function openTile(c, q) {
   const tile = document.querySelector(`.tile[data-c="${c}"][data-q="${q}"]`);
-  if (!game || !tile || tile.classList.contains('used') || game.cur || game.final || rolling) return;
+  if (!game || !tile || tile.classList.contains('used') || tile.classList.contains('pressing') || game.cur || game.final || rolling) return;
   tile.classList.add('pressing');
   SFX.click();
   setTimeout(() => {
@@ -478,7 +478,7 @@ function renderScores() {
     <div class="team-card${i === game.turn && !rolling ? ' active' : ''}" style="--tc:${TEAM_COLORS[i]}" data-i="${i}">
       <div class="tname"><span class="temoji">${tm.emoji || emojiOf(i)}</span> ${esc(tm.name)}${teamHasPhone(i) ? ' <span class="tphone">📱</span>' : ''}</div>
       <div class="tscore">${tm.score}</div>
-      <div class="adj">
+      <div class="adjust">
         <button data-adj="${i}" data-v="-100">−100</button><button data-adj="${i}" data-v="-50">−50</button>
         <button data-adj="${i}" data-v="50">+50</button><button data-adj="${i}" data-v="100">+100</button>
       </div>
@@ -681,7 +681,9 @@ $('#qcard').addEventListener('click', e => {
       cur.phase = 'done'; SFX.pop();
       break;
     case 'cancel':
-      game.cur = null; saveGame(); closeModal(); return;
+      game.cur = null; saveGame(); closeModal();
+      if (Room.link) Room.link.setMedia('puzzle', null);
+      puzzleSent = null; cgFor = null; return;
     case 'next':
       finishQuestion(); return;
   }
@@ -747,7 +749,7 @@ function renderFinal() {
       return `<div class="fw-team${done ? ' done' : ''}" style="--tc:${TEAM_COLORS[i]}">
         <div class="fw-name">${game.teams[i].emoji} ${esc(game.teams[i].name)}${teamHasPhone(i) ? ' 📱' : ''}</div>
         ${done ? '<div class="fw-state">✔ ••••</div>'
-          : open ? `<div class="fw-input"><input type="range" min="0" max="${maxWager(i)}" step="${maxWager(i) >= 500 ? 50 : 10}" value="0" id="fw-range"><b id="fw-val">0</b><small>${t('f.max', { n: maxWager(i) })}</small>
+          : open ? `<div class="fw-input"><input type="range" min="0" max="${maxWager(i)}" step="5" value="0" id="fw-range"><b id="fw-val">0</b><small>${t('f.max', { n: maxWager(i) })}</small>
               <button class="btn gold sm" data-fa="set" data-t="${i}">${t('f.set')}</button></div>`
           : `<button class="btn ghost sm" data-fa="open" data-t="${i}">${t('f.enter')}</button>`}
       </div>`; }).join('')}</div>`;
@@ -835,7 +837,8 @@ $('#btn-back-board').onclick = () => {
    ============================================================ */
 const muteBtn = $('#btn-mute');
 const setMuteIcon = () => muteBtn.textContent = SFX.muted ? '🔇' : '🔊';
-muteBtn.onclick = () => { SFX.muted = !SFX.muted; localStorage.setItem('qd-muted', SFX.muted ? '1' : '0'); setMuteIcon(); SFX.pop(); };
+Music.el.muted = SFX.muted;
+muteBtn.onclick = () => { SFX.muted = !SFX.muted; Music.el.muted = SFX.muted; localStorage.setItem('qd-muted', SFX.muted ? '1' : '0'); setMuteIcon(); SFX.pop(); };
 $('#btn-fullscreen').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.();
@@ -875,7 +878,7 @@ function renderSettings() {
       </div>
       <span class="tc-name">${t('th.' + id)}</span>
     </button>`).join('');
-  seg('#set-timer', [[0, t('s.off')], [15, '15 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']], S.timer, v => { S.timer = +v; saveS(); });
+  seg('#set-timer', [[0, t('s.off')], [15, '15 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']], S.timer, v => { S.timer = +v; saveS(); if (!S.timer) Timer.stop(); });
   seg('#set-jokers', [[0, t('s.off')], [1, '1'], [2, '2'], [3, '3']], S.jokers, v => { S.jokers = +v; saveS(); });
   seg('#set-final', [[0, t('s.off')], [1, t('s.on')]], S.final ? 1 : 0, v => { S.final = v === '1'; saveS(); });
 }
@@ -980,7 +983,7 @@ function phoneState() {
   const teams = game
     ? game.teams.map((tm, i) => ({ name: tm.name, emoji: tm.emoji || emojiOf(i), score: tm.score, color: TEAM_COLORS[i] }))
     : teamNames.map((n, i) => ({ name: n.trim() || t('setup.teamPh', { n: i + 1 }), emoji: emojiOf(i), score: 0, color: TEAM_COLORS[i] }));
-  const st = { theme, teams, screen: game && screen === 'screen-board' ? (game.finished ? 'winner' : 'board') : 'menu', ts: Date.now() };
+  const st = { theme, teams, screen: game && screen === 'screen-board' ? (game.finished ? 'winner' : 'board') : 'menu' };
   if (!game || st.screen === 'menu') return st;
   st.turn = game.turn; st.rolling = rolling;
   st.board = config.categories.map((c, ci) => ({ name: c.name, tiles: c.questions.map((q, qi) => [q.points, !!game.used[key(ci, qi)]]) }));
@@ -1019,7 +1022,7 @@ function onPhoneEvent(e) {
     }
     case 'answer': {
       const F = game.final;
-      if (!F || F.phase !== 'question') return;
+      if (!F || F.phase !== 'question' || e.team in F.answers) return;
       F.answers[e.team] = String(e.text || '').slice(0, 80);
       SFX.pop(); saveGame(); renderFinal(); break;
     }

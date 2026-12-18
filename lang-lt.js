@@ -10,7 +10,7 @@ I18N.lt = {
   'setup.hint': 'Kategorijų: {cats} · Klausimų: {qs}', 'setup.teamPh': 'Komanda {n}', 'setup.emoji': 'Rinktis emoji',
 
   'ed.cats': 'Kategorijos', 'ed.qs': 'Klausimų kategorijoje', 'ed.autopoints': 'Taškai 100/200/300…',
-  'ed.autopointsTitle': 'Nustato taškus 100, 200, 300 …', 'ed.export': '⬇ Eksportas', 'ed.import': '⬆ Importas',
+  'ed.autopointsTitle': 'Nustato taškus 100, 200, 300 …', 'ed.exportFile': 'viktorina-klausimai.json', 'ed.export': '⬇ Eksportas', 'ed.import': '⬆ Importas',
   'ed.reset': '↺ Pavyzdžiai', 'ed.done': '✔ Baigta',
   'ed.hint': 'Viskas automatiškai išsaugoma šioje naršyklėje. Jei nori klausimo su paveikslėliu, tiesiog įkelk paveikslėlį arba įklijuok jo nuorodą (klausimo tekstą tada gali palikti tuščią).',
   'ed.catPh': 'Kategorija {n}', 'ed.colorCat': '🎨 Spalvų kategorija', 'ed.points': 'Taškai', 'ed.question': 'Klausimas',
@@ -36,7 +36,7 @@ I18N.lt = {
   'b.running': 'Dar vyksta pradėtas žaidimas. Pradėti naują ir ištrinti seną?',
   'b.noQs': 'Dar nėra klausimų. Pirmiausia įrašyk bent kelis klausimus.',
 
-  'q.points': '{n} taškų', 'q.solution': 'ATSAKYMAS', 'q.isTurn': '{team} eilė', 'q.steals': '⚡ {team} perima klausimą!',
+  'q.points': 'Taškai: {n}', 'q.solution': 'ATSAKYMAS', 'q.isTurn': 'Atsako {team}', 'q.steals': '⚡ {team} perima klausimą!',
   'q.right': '✔ Teisingai', 'q.wrong': '✘ Neteisingai', 'q.cancel': 'Atšaukti (atidaryta netyčia)',
   'q.whoSteal': 'Kas nori perimti? Spauskite mygtuką!', 'q.nobody': 'Niekas – rodyti atsakymą', 'q.next': 'Toliau ➜',
   'q.rightMsg': '✅ Teisingai! +{pts} komandai {team}', 'q.wrongMsg': '❌ Neteisingai! −{pts} komandai {team}',
@@ -44,12 +44,12 @@ I18N.lt = {
   'q.joker': '🃏 DŽOKERIS!', 'q.jokerSub': 'Dvigubi taškai', 'q.timeUp': '⏰ Laikas baigėsi!',
   'q.noImg': 'Šiam klausimui dar nepridėtas paveikslėlis.', 'q.close': 'Uždaryti',
 
-  'cg.turn': '🎨 {team} eilė', 'cg.hue': 'Atspalvis', 'cg.sat': 'Sodrumas', 'cg.light': 'Šviesumas',
+  'cg.turn': '🎨 Spalvą renkasi {team}', 'cg.hue': 'Atspalvis', 'cg.sat': 'Sodrumas', 'cg.light': 'Šviesumas',
   'cg.lock': '✔ Užfiksuoti spalvą', 'cg.skip': 'Praleisti komandą', 'cg.closest1': '🏆 {teams} buvo arčiausiai: +{pts}',
-  'cg.closestN': '🏆 {teams} buvo arčiausiai: +{pts}', 'cg.nobody': 'Nė viena komanda nespėjo.', 'cg.original': 'ORIGINALAS',
+  'cg.closestN': '🏆 {teams} buvo arčiausiai: +{pts}', 'cg.nobody': 'Nė viena komanda nepateikė spėjimo.', 'cg.original': 'ORIGINALAS',
   'cg.onPhone': '📱 {team} renkasi telefone …', 'cg.orHere': 'arba nustatyk čia',
 
-  'w.winner': 'NUGALĖTOJAS', 'w.tie': 'LYGIOSIOS', 'w.with': 'su {n} taškų', 'w.withOne': 'su 1 tašku',
+  'w.winner': 'NUGALĖTOJAS', 'w.tie': 'LYGIOSIOS', 'w.with': 'Taškai: {n}', 'w.withOne': 'Taškai: 1',
   'w.back': '↩ Grįžti į lentą', 'w.new': '⚡ Naujas žaidimas',
 
   's.title': '⚙️ Nustatymai', 's.lang': '🌐 Kalba', 's.sound': '🔊 Garsas', 's.music': 'Muzika', 's.musicVol': 'Muzikos garsumas',
@@ -62,7 +62,7 @@ I18N.lt = {
   's.close': '✔ Baigta',
 
   'm.off': 'Be muzikos', 'm.jazz': '🎷 Džiazas', 'm.elevator': '🛗 Lifto muzika', 'm.rock': '🎸 Rokas', 'm.show': '📺 TV šou',
-  'th.lila': 'Violeta ir auksas', 'th.ozean': 'Vandenynas', 'th.feuer': 'Ugnis', 'th.smaragd': 'Smaragdas', 'th.neon': 'Neonas',
+  'th.lila': 'Violetinė ir auksas', 'th.ozean': 'Vandenynas', 'th.feuer': 'Ugnis', 'th.smaragd': 'Smaragdas', 'th.neon': 'Neonas',
 
   'f.title': '🏆 FINALINIS RAUNDAS', 'f.category': 'Kategorija: {cat}', 'f.wagerPhase': 'Kiekviena komanda slapta pastato taškus.',
   'f.wagerFor': '{team} statymas', 'f.max': 'maks. {n}', 'f.set': '✔ Patvirtinti statymą', 'f.enter': 'Įvesk statymą',
@@ -75,11 +75,11 @@ I18N.lt = {
   'p.newCode': '↻ Naujas kodas', 'p.close': '✔ Baigta',
   'p.info': 'Kiekviena komanda atsidaro puslapį telefone ir pasirenka savo komandą. Telefonu galima rinktis langelius, spausti signalą, derinti spalvas ir statyti finale.',
 
-  'h.join': 'Prisijungti', 'h.codePh': 'Kambario kodas', 'h.pickTeam': 'Kuri jūs komanda?', 'h.wrongCode': 'Kambarys nerastas. Patikrink kodą.',
+  'h.hostGone': 'Televizorius šiuo metu neprisijungęs …', 'h.join': 'Prisijungti', 'h.codePh': 'Kambario kodas', 'h.pickTeam': 'Kuri komanda esate?', 'h.wrongCode': 'Kambarys nerastas. Patikrinkite kodą.',
   'h.connecting': 'Jungiamasi …', 'h.offline': 'Ryšys nutrūko – jungiamasi iš naujo …', 'h.wait': 'Laukiama žaidimo …',
   'h.yourPick': 'Jūsų eilė! Rinkitės langelį:', 'h.otherPick': '{team} renkasi langelį …', 'h.answering': '{team} atsako …',
   'h.youAnswer': 'Jūsų eilė – sakykite atsakymą garsiai!', 'h.buzz': 'SPAUSK!', 'h.buzzed': 'Paspausta!',
-  'h.tooLate': '{team} buvo greitesni.', 'h.done': 'Jūs jau bandėte.', 'h.colorSend': '✔ Siųsti spalvą',
+  'h.tooLate': '{team} paspaudė pirmiau.', 'h.done': 'Jūs jau bandėte.', 'h.colorSend': '✔ Siųsti spalvą',
   'h.colorSent': 'Išsiųsta! Laukiama kitų …', 'h.wager': 'Jūsų statymas', 'h.wagerSend': '✔ Siųsti statymą',
   'h.wagerSent': 'Statymas pateiktas.', 'h.answerPh': 'Jūsų atsakymas', 'h.answerSend': '✔ Siųsti atsakymą',
   'h.answerSent': 'Atsakymas pateiktas.', 'h.changeTeam': 'Keisti komandą', 'h.gameOver': 'Žaidimas baigtas!',
@@ -103,9 +103,9 @@ EXAMPLES.lt = {
       ['Koks yra aukščiausias Afrikos kalnas?', 'Kilimandžaras'],
     ]],
     ['Kinas ir muzika', [
-      ['Kuo vardu besmegenis iš animacinio filmo „Ledo šalis“?', 'Olaf'],
+      ['Kuo vardu besmegenis iš animacinio filmo „Ledo šalis“?', 'Olafas'],
       ['Kuri grupė atliko dainą „Yellow Submarine“?', 'The Beatles'],
-      ['Kuo vardu jaunasis burtininkas su žaibo randu?', 'Harry Potter'],
+      ['Kuo vardu jaunasis burtininkas su žaibo randu?', 'Haris Poteris'],
       ['Kas vaidino Džeką filme „Titanikas“?', 'Leonardo DiCaprio'],
       ['Kiek stygų turi įprasta gitara?', '6'],
     ]],
@@ -119,7 +119,7 @@ EXAMPLES.lt = {
     ['Maistas ir gėrimai', [
       ['Iš kokio vaisiaus gaminama gvakamolė?', 'Avokadas'],
       ['Iš kurios šalies kilusi pica?', 'Italija'],
-      ['Iš kokios daržovės gaminami rauginti kopūstai?', 'Baltagūžis kopūstas'],
+      ['Iš kurios kopūstų rūšies dažniausiai gaminami rauginti kopūstai?', 'Baltagūžis kopūstas'],
       ['Koks yra pagrindinis humuso ingredientas?', 'Avinžirniai'],
       ['Koks yra brangiausias prieskonis pasaulyje?', 'Šafranas'],
     ]],

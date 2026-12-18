@@ -21,7 +21,7 @@ I18N.de = {
   'setup.hint': '{cats} Kategorien · {qs} Fragen', 'setup.teamPh': 'Team {n}', 'setup.emoji': 'Emoji wählen',
 
   'ed.cats': 'Kategorien', 'ed.qs': 'Fragen pro Kategorie', 'ed.autopoints': 'Punkte 100/200/300…',
-  'ed.autopointsTitle': 'Setzt die Punkte auf 100, 200, 300 …', 'ed.export': '⬇ Export', 'ed.import': '⬆ Import',
+  'ed.autopointsTitle': 'Setzt die Punkte auf 100, 200, 300 …', 'ed.export': '⬇ Export', 'ed.exportFile': 'quizshow-fragen.json', 'ed.import': '⬆ Import',
   'ed.reset': '↺ Beispiele', 'ed.done': '✔ Fertig',
   'ed.hint': 'Alles wird automatisch in diesem Browser gespeichert. Für Bilder-Fragen einfach bei der Frage ein Bild hochladen oder einen Bild-Link einfügen (der Fragetext darf dann leer sein).',
   'ed.catPh': 'Kategorie {n}', 'ed.colorCat': '🎨 Farb-Kategorie', 'ed.points': 'Punkte', 'ed.question': 'Frage',
@@ -86,7 +86,7 @@ I18N.de = {
   'p.newCode': '↻ Neuer Code', 'p.close': '✔ Fertig',
   'p.info': 'Jedes Team öffnet die Seite auf einem Handy und wählt sein Team. Mit dem Handy kann man Felder wählen, buzzern, Farben einstellen und in der Finalrunde setzen.',
 
-  'h.join': 'Beitreten', 'h.codePh': 'Raumcode', 'h.pickTeam': 'Welches Team seid ihr?', 'h.wrongCode': 'Raum nicht gefunden. Code prüfen.',
+  'h.hostGone': 'Der Fernseher ist gerade nicht verbunden …', 'h.join': 'Beitreten', 'h.codePh': 'Raumcode', 'h.pickTeam': 'Welches Team seid ihr?', 'h.wrongCode': 'Raum nicht gefunden. Code prüfen.',
   'h.connecting': 'Verbinde …', 'h.offline': 'Verbindung weg – verbinde neu …', 'h.wait': 'Warte auf das Spiel …',
   'h.yourPick': 'Ihr seid dran! Wählt ein Feld:', 'h.otherPick': '{team} wählt ein Feld …', 'h.answering': '{team} antwortet …',
   'h.youAnswer': 'Ihr seid dran – sagt eure Antwort laut!', 'h.buzz': 'BUZZ!', 'h.buzzed': 'Gebuzzert!',
