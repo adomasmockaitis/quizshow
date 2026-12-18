@@ -110,7 +110,7 @@ main{flex:1;min-height:0;position:relative}
 .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 
 /* ---------- Setup ---------- */
-.setup{width:min(520px,94vw);padding:28px 28px 22px;display:flex;flex-direction:column;gap:18px;align-items:stretch;margin-top:2vh}
+.setup{width:min(560px,94vw);padding:28px 28px 22px;display:flex;flex-direction:column;gap:18px;align-items:stretch;margin:auto}
 .setup h2{text-align:center;font-family:'Bungee';font-weight:400;color:var(--gold);letter-spacing:.04em}
 .stepper{display:flex;align-items:center;justify-content:center;gap:18px}
 .step-btn{width:52px;height:52px;border-radius:50%;font-size:1.8rem;font-weight:800;line-height:1;
@@ -121,10 +121,10 @@ main{flex:1;min-height:0;position:relative}
 .step-val{display:flex;flex-direction:column;align-items:center;min-width:80px}
 .step-val span{font-family:'Bungee';font-size:2.6rem;color:var(--gold2);line-height:1}
 .step-val small{color:var(--muted)}
-.team-names{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.team-input{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);border-radius:12px;padding:4px 10px;border:1px solid rgba(255,255,255,.1)}
+.team-names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.team-input{min-width:0;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);border-radius:12px;padding:4px 10px;border:1px solid rgba(255,255,255,.1)}
 .team-input .dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 10px currentColor}
-.team-input input{flex:1;min-width:0;background:none;border:none;color:var(--white);font-size:1rem;padding:8px 0;outline:none}
+.team-input input{flex:1;min-width:0;width:100%;background:none;border:none;color:var(--white);font-size:1rem;padding:8px 0;outline:none}
 .hint{color:var(--muted);font-size:.85rem;text-align:center}
 .hint.center{max-width:900px;margin:8px auto}
 
