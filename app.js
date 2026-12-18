@@ -703,6 +703,24 @@ $('#tp-name').onclick = () => { // Durchklicken
 $('#tp-name').style.cursor = 'pointer';
 applyTheme(localStorage.getItem('qd-theme') || 'lila');
 
+/* ---------- Selbst-Update: GitHub Pages hält Dateien 10 Min. im Cache ----------
+   version.json wird immer frisch geholt. Ist eine neuere Version online,
+   wird die Seite mit ?v=<neu> geladen; die neue Adresse umgeht den Cache. */
+async function checkForUpdate() {
+  if (location.protocol === 'file:') return;
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const { v } = await r.json();
+    if (!v || v === window.APP_VERSION) return;
+    if (new URLSearchParams(location.search).get('v') === v) return; // schon versucht, keine Schleife
+    if (game?.cur || $('#qmodal').hidden === false) return;          // nie mitten in einer Frage
+    const u = new URL(location.href); u.searchParams.set('v', v);
+    location.replace(u.toString());
+  } catch { /* offline o. ä.: einfach weiter */ }
+}
+checkForUpdate();
+addEventListener('visibilitychange', () => { if (!document.hidden && $('#screen-setup').classList.contains('active')) checkForUpdate(); });
+
 (async function init() {
   renderSetup();
   await Store.open();
