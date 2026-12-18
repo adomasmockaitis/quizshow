@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quizduell – Familienabend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 100'%3E%3Cpath d='M40 0 L6 56 H30 L16 100 L60 38 H36 L52 0 Z' fill='%23ffd400'/%3E%3C/svg%3E">
+</head>
+<body>
+<!-- Hintergrund -->
+<div class="bg">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="rays"></div>
+  <canvas id="sparkles"></canvas>
+</div>
+
+<!-- Ecken-Buttons -->
+<div class="corner-left">
+  <button class="icon-btn" id="btn-mute" title="Ton an/aus">🔊</button>
+  <button class="icon-btn" id="btn-fullscreen" title="Vollbild">⛶</button>
+</div>
+
+<header class="logo" id="logo">
+  <span class="logo-word">QUIZ</span>
+  <svg class="bolt" viewBox="0 0 64 100" aria-hidden="true">
+    <defs>
+      <linearGradient id="boltGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff7a8"/>
+        <stop offset=".45" stop-color="#ffd400"/>
+        <stop offset="1" stop-color="#ff9d00"/>
+      </linearGradient>
+    </defs>
+    <path d="M40 0 L6 56 H30 L16 100 L60 38 H36 L52 0 Z" fill="url(#boltGrad)" stroke="#fff3a0" stroke-width="2" stroke-linejoin="round"/>
+  </svg>
+  <span class="logo-word">DUELL</span>
+</header>
+
+<main>
+  <!-- SETUP -->
+  <section class="screen active" id="screen-setup">
+    <div class="panel setup">
+      <h2>Wer spielt mit?</h2>
+      <div class="stepper">
+        <button class="step-btn" id="teams-minus">−</button>
+        <div class="step-val"><span id="team-count">2</span><small>Teams</small></div>
+        <button class="step-btn" id="teams-plus">+</button>
+      </div>
+      <div id="team-names" class="team-names"></div>
+      <button class="btn gold big" id="btn-start">⚡ Spiel starten</button>
+      <div class="row">
+        <button class="btn ghost" id="btn-resume" hidden>▶ Spiel fortsetzen</button>
+        <button class="btn ghost" id="btn-edit">✏️ Fragen bearbeiten</button>
+      </div>
+      <p class="hint" id="setup-hint"></p>
+    </div>
+  </section>
+
+  <!-- EDITOR -->
+  <section class="screen" id="screen-editor">
+    <div class="editor-bar panel">
+      <div class="ed-group">
+        <span>Kategorien</span>
+        <button class="step-btn sm" id="cat-minus">−</button><b id="cat-count">6</b><button class="step-btn sm" id="cat-plus">+</button>
+      </div>
+      <div class="ed-group">
+        <span>Fragen pro Kategorie</span>
+        <button class="step-btn sm" id="q-minus">−</button><b id="q-count">5</b><button class="step-btn sm" id="q-plus">+</button>
+      </div>
+      <div class="ed-group">
+        <button class="btn ghost sm" id="btn-autopoints" title="Setzt die Punkte auf 100, 200, 300 …">Punkte 100/200/300…</button>
+        <button class="btn ghost sm" id="btn-export">⬇ Export</button>
+        <button class="btn ghost sm" id="btn-import">⬆ Import</button>
+        <button class="btn ghost sm" id="btn-reset">↺ Beispiele</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+      </div>
+      <button class="btn gold" id="btn-editor-done">✔ Fertig</button>
+    </div>
+    <p class="hint center">Alles wird automatisch in diesem Browser gespeichert. Für Bilder-Fragen einfach bei der Frage ein Bild hochladen oder einen Bild-Link einfügen (der Fragetext darf dann leer sein).</p>
+    <div id="editor" class="editor"></div>
+    <input type="file" id="img-file" accept="image/*" hidden>
+  </section>
+
+  <!-- BOARD -->
+  <section class="screen" id="screen-board">
+    <div class="board-tools">
+      <button class="btn ghost sm" id="btn-adjust">± Punkte korrigieren</button>
+      <button class="btn ghost sm" id="btn-skip">⏭ Team überspringen</button>
+      <button class="btn danger sm" id="btn-end">🏁 Spiel beenden</button>
+    </div>
+    <div id="board" class="board"></div>
+    <div id="scoreboard" class="scoreboard"></div>
+  </section>
+</main>
+
+<!-- FRAGE -->
+<div class="modal" id="qmodal" hidden>
+  <div class="qcard" id="qcard">
+    <div class="qhead"><span id="q-cat"></span><span id="q-pts" class="qpts"></span></div>
+    <div id="q-who" class="qwho"></div>
+    <div class="qbody">
+      <img id="q-img" class="qimg" alt="" hidden>
+      <p id="q-text" class="qtext"></p>
+    </div>
+    <div id="q-answer" class="qanswer" hidden></div>
+    <div id="q-buzzers" class="buzzers"></div>
+    <div id="q-actions" class="qactions"></div>
+  </div>
+</div>
+
+<!-- Overlay: Wer beginnt / Hinweise -->
+<div class="overlay" id="overlay" hidden>
+  <div class="overlay-inner">
+    <div class="overlay-small" id="overlay-small"></div>
+    <div class="overlay-big" id="overlay-big"></div>
+  </div>
+</div>
+
+<!-- Eigener Bestätigungsdialog -->
+<div class="modal dialog" id="dialog" hidden>
+  <div class="panel dialog-box">
+    <p id="dialog-text"></p>
+    <div class="row">
+      <button class="btn ghost" id="dialog-no">Abbrechen</button>
+      <button class="btn gold" id="dialog-yes">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- SIEGER -->
+<div class="winner" id="winner" hidden>
+  <canvas id="fireworks"></canvas>
+  <div class="winner-inner">
+    <div class="crown">👑</div>
+    <div class="winner-label" id="winner-label">SIEGER</div>
+    <div class="winner-name" id="winner-name"></div>
+    <div class="winner-score" id="winner-score"></div>
+    <ol class="ranking" id="ranking"></ol>
+    <div class="row">
+      <button class="btn ghost" id="btn-back-board">↩ Zurück zum Board</button>
+      <button class="btn gold" id="btn-new">⚡ Neues Spiel</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
