@@ -3,7 +3,7 @@
    FARB-KATEGORIE
    Eine Kategorie im Board kann eine Farb-Kategorie sein. Jede Frage dort
    ist ein Bild (Logo, Cartoon-Figur …), in dem eine Farbe grau ist.
-   Alle Teams stellen nacheinander die Farbe mit Reglern ein; wer am
+   Alle Teams stellen die Farbe mit Reglern ein; wer am
    nächsten dran ist, bekommt die Punkte. Niemand verliert Punkte.
    Wird VOR app.js geladen; app.js-Helfer (config, game, SFX …) werden erst beim Aufruf benutzt.
    ============================================================ */
@@ -189,7 +189,7 @@ async function pickColorAt(e) {
 
 /* ============================================================
    FARB-FRAGE IM SPIEL (wird aus renderQ in app.js benutzt)
-   cur.phase: 'color' (Teams stellen ein) → 'done' (Auflösung)
+   cur.phase: 'color' (Teams stellen ein) → 'shown' (nur die Farben der Teams, ohne Lösung) → 'done' (Lösung, Sieger, Punkte)
    Teams mit Handy stellen gleichzeitig und geheim auf dem Handy ein.
    Am Fernseher kommt der Reihe nach das nächste Team dran, das noch nichts abgegeben hat.
    ============================================================ */
@@ -205,7 +205,7 @@ function renderColorQ(cur, cat, Q) {
   if (cur.phase === 'color') {
     sendPuzzle(Q);
     const pend = cgPending(cur);
-    if (!pend.length) { finishColorQ(cur, Q); saveGame(); renderQ(); return; }
+    if (!pend.length) { colorAllIn(cur, Q); saveGame(); renderQ(); return; }
     if (ledLock()) { renderColorLed(cur, Q); return; }
     const ti = pend[0];
     if (cgFor !== ti) { cgHSL = { h: Math.floor(Math.random() * 360), s: 65, l: 55 }; cgFor = ti; }
@@ -226,31 +226,45 @@ function renderColorQ(cur, cat, Q) {
         </div>
       </div>`;
     renderColorProgress(cur);
-    act.innerHTML = !Object.keys(cur.guesses).length && !cur.skipped.length ? `<button class="btn link" data-a="cancel">${t('q.cancel')}</button>` : '';
+    act.innerHTML = !Object.keys(cur.guesses).length && !cur.skipped.length ? `<button class="btn link" data-a="cancel">${t('q.cancel')}</button>` : undoLink();
     updateGuess(Q);
   } else {
     cgFor = null;
-    who.innerHTML = cur.msg || '';
-    renderColorReveal(cur, Q);
-    act.innerHTML = `<button class="btn gold" data-a="next">${t('q.next')}</button>`;
+    const shown = cur.phase === 'shown';
+    who.innerHTML = shown ? t('cg.shown') : cur.msg || '';
+    renderColorCards(cur, Q);
+    act.innerHTML = (shown ? `<button class="btn gold" data-a="reveal">${t('cg.reveal')}</button>` : `<button class="btn gold" data-a="next">${t('q.next')}</button>`) + undoLink();
   }
 }
+const undoLink = () => Undo.stack.length ? `<button class="btn link" data-a="undo">${t('b.undo')}</button>` : '';
 /* Leiter-Modus: Fernseher zeigt nur das graue Rätselbild und wer schon getippt hat – alle tippen gleichzeitig am Handy */
-async function renderColorLed(cur, Q) {
+function renderColorLed(cur, Q) {
   const box = byId('q-color');
   byId('q-who').innerHTML = t('cg.allPhones');
   byId('q-actions').innerHTML = '';
   if (!box.querySelector('.qc-led')) {
     box.innerHTML = `<div class="qc-led"><div class="qc-stage"><canvas id="cg-canvas"></canvas></div><div class="cg-progress" id="cg-progress"></div></div>`;
-    const p = await prep(Q), cv = byId('cg-canvas'); if (cv) paint(p, Q, PUZZLE_GREY, cv);
+    prep(Q).then(p => { const cv = box.querySelector('.qc-led #cg-canvas'); if (cv && game?.cur === cur) paint(p, Q, PUZZLE_GREY, cv); }).catch(() => {});
   }
   renderColorProgress(cur);
 }
-/* Leiter: Farbrätsel auflösen, auch wenn noch nicht alle getippt haben */
+/* Leiter: Farben zeigen, auch wenn noch nicht alle getippt haben */
 function colorResolve() {
   const cur = game?.cur; if (!cur || cur.phase !== 'color' || !cur.order) return;
   Undo.push();
   cgPending(cur).forEach(ti => cur.skipped.push(ti));
+  colorAllIn(cur, config.categories[cur.c].questions[cur.q]);
+  saveGame(); renderQ();
+}
+/* Alle Tipps sind da: erst nur die Farben der Teams zeigen, die Lösung kommt per Knopf. Ohne Tipps direkt zur Lösung. */
+function colorAllIn(cur, Q) {
+  clearPuzzle();
+  if (!Object.keys(cur.guesses).length) { finishColorQ(cur, Q); return; }
+  cur.phase = 'shown'; SFX.open();
+}
+function colorReveal() {
+  const cur = game?.cur; if (!cur || cur.phase !== 'shown') return;
+  Undo.push();
   finishColorQ(cur, config.categories[cur.c].questions[cur.q]);
   saveGame(); renderQ();
 }
@@ -270,7 +284,7 @@ async function updateGuess(Q) {
   byId('cg-h').style.background = 'linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)';
   byId('cg-s').style.background = `linear-gradient(90deg,hsl(${cgHSL.h} 0% ${cgHSL.l}%),hsl(${cgHSL.h} 100% ${cgHSL.l}%))`;
   byId('cg-l').style.background = `linear-gradient(90deg,#000,hsl(${cgHSL.h} ${cgHSL.s}% 50%),#fff)`;
-  const p = await prep(Q);
+  let p; try { p = await prep(Q); } catch { return; }
   cancelAnimationFrame(cgRaf);
   cgRaf = requestAnimationFrame(() => { const cv = byId('cg-canvas'); if (cv) paint(p, Q, cgColor, cv); });
 }
@@ -287,11 +301,12 @@ function colorClick(e) {
   if (cur.phase !== 'color') return true;
   const ti = cgPending(cur)[0];
   if (ti == null) return true;
+  Undo.push();
   if (b.dataset.ca === 'lock') cur.guesses[ti] = cgColor.map(Math.round);
   else cur.skipped.push(ti);
   SFX.pop();
   const next = cgPending(cur)[0];
-  if (next == null) finishColorQ(cur, Q);
+  if (next == null) colorAllIn(cur, Q);
   else announce(t('b.turnNow'), (game.teams[next].emoji || '') + ' ' + game.teams[next].name, 1100);
   saveGame(); renderQ();
   return true;
@@ -302,10 +317,11 @@ function colorPhoneGuess(ti, rgb) {
   if (!cur || cur.phase !== 'color' || !cur.order || ti in cur.guesses || cur.skipped.includes(ti)) return;
   if (!Array.isArray(rgb) || rgb.length !== 3) return;
   const Q = config.categories[cur.c].questions[cur.q];
-  const wasNow = cgPending(cur)[0];
+  const pend = cgPending(cur), wasNow = pend[0];
+  if (pend.length === 1) Undo.push();   // letzter Tipp: Rückgängig führt zurück zum Einstellen
   cur.guesses[ti] = rgb.map(v => Math.max(0, Math.min(255, Math.round(+v || 0))));
   SFX.pop();
-  if (!cgPending(cur).length) { finishColorQ(cur, Q); saveGame(); renderQ(); return; }
+  if (!cgPending(cur).length) { colorAllIn(cur, Q); saveGame(); renderQ(); return; }
   saveGame();
   if (wasNow === ti && !ledLock()) renderQ(); else { renderColorProgress(cur); sync(); }
 }
@@ -318,22 +334,27 @@ function finishColorQ(cur, Q) {
   cur.msg = winners.length
     ? t(winners.length > 1 ? 'cg.closestN' : 'cg.closest1', { teams: winners.map(teamSpan).join(' & '), pts })
     : t('cg.nobody');
-  if (Room.link) Room.link.setMedia('puzzle', null);
-  puzzleSent = null;
-  SFX.drumroll();
-  setTimeout(() => { SFX.correct(); if (winners.length) SFX.applause(); }, 1500);
+  if (winners.length) { SFX.correct(); SFX.applause(); } else SFX.pop();
 }
-async function renderColorReveal(cur, Q) {
-  const box = byId('q-color'), p = await prep(Q);
-  box.innerHTML = `<div class="cg-cards">
-      <figure class="cg-card original"><canvas></canvas><figcaption><b>${t('cg.original')}</b><span class="cg-chip" style="background:${rgbCss(Q.target)}"></span>${hex(Q.target)}</figcaption></figure>
-      ${cur.res.map((r, k) => `<figure class="cg-card${cur.winners.includes(r.ti) ? ' win' : ''}" style="--tc:${TEAM_COLORS[r.ti]};--rd:${.4 + k * .25}s">
-        ${cur.winners.includes(r.ti) ? '<div class="cg-crown">👑</div>' : ''}
+/* Karten: in 'shown' nur die Farben der Teams (Spielreihenfolge, keine Wertung), in 'done' dazu Original, Krone und Prozent */
+async function renderColorCards(cur, Q) {
+  const box = byId('q-color'), phase = cur.phase, done = phase === 'done';
+  const list = done ? cur.res : cur.order.filter(ti => ti in cur.guesses).map(ti => ({ ti, c: cur.guesses[ti] }));
+  const wins = done ? cur.winners : [];
+  box.innerHTML = `<div class="cg-cards${done ? '' : ' shown'}">
+      ${done ? `<figure class="cg-card original"><canvas></canvas><figcaption><b>${t('cg.original')}</b><span class="cg-chip" style="background:${rgbCss(Q.target)}"></span>${hex(Q.target)}</figcaption></figure>` : ''}
+      ${list.map((r, k) => `<figure class="cg-card${wins.includes(r.ti) ? ' win' : ''}" style="--tc:${TEAM_COLORS[r.ti]};--rd:${(done ? .3 : 0) + k * .15}s">
+        ${wins.includes(r.ti) ? '<div class="cg-crown">👑</div>' : ''}
         <canvas data-ti="${r.ti}"></canvas>
-        <figcaption><b style="color:var(--tc)">${game.teams[r.ti].emoji || ''} ${esc(game.teams[r.ti].name)}</b><span class="cg-chip" style="background:${rgbCss(r.c)}"></span><span class="cg-acc">${r.acc} %</span></figcaption></figure>`).join('')}
+        <figcaption><b style="color:var(--tc)">${game.teams[r.ti].emoji || ''} ${esc(game.teams[r.ti].name)}</b><span class="cg-chip" style="background:${rgbCss(r.c)}"></span>${done ? `<span class="cg-acc">${r.acc} %</span>` : ''}</figcaption></figure>`).join('')}
     </div>`;
-  paint(p, Q, null, box.querySelector('.original canvas'));
+  let p; try { p = await prep(Q); } catch { return; }
+  if (game?.cur !== cur || cur.phase !== phase) return;   // inzwischen weitergeklickt
+  const o = box.querySelector('.original canvas'); if (o) paint(p, Q, null, o);
   box.querySelectorAll('canvas[data-ti]').forEach(cv => paint(p, Q, cur.guesses[cv.dataset.ti], cv));
+  // Karten verkleinern, bis alles ohne Scrollen passt (viele Teams, kleiner Laptop)
+  const card = byId('qcard'), cards = box.querySelector('.cg-cards');
+  for (let f = 1; card.scrollHeight > card.clientHeight + 1 && f > .4; f -= .05) cards.style.setProperty('--fit', f.toFixed(2));
 }
 
 /* Rätselbild für die Handys: graues Bild + Maske (Zielfarbe wird nie verschickt) */
@@ -357,5 +378,13 @@ async function sendPuzzle(Q) {
   const k = Q.img.length + '|' + Q.target + '|' + Q.tol + '|' + Q.img.slice(-40);
   if (puzzleSent === k) return;
   puzzleSent = k;
-  try { Room.link.setMedia('puzzle', await puzzleForPhones(Q)); } catch { puzzleSent = null; }
+  try {
+    const data = await puzzleForPhones(Q);
+    if (puzzleSent === k && Room.link) Room.link.setMedia('puzzle', data);
+  } catch { puzzleSent = null; }
+}
+/* Rätselbild von den Handys nehmen; beim nächsten Mal wird es sicher neu geschickt */
+function clearPuzzle() {
+  puzzleSent = null;
+  if (Room.link) Room.link.setMedia('puzzle', null);
 }

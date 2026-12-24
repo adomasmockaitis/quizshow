@@ -65,7 +65,7 @@ body.in-game .logo{font-size:clamp(1.6rem,4.2vw,3.2rem);padding:1vh 0 .5vh}
 
 /* ---------- Ecken ---------- */
 .topbar{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:10px;
-  padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));position:relative;z-index:50}
+  padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));position:relative;z-index:30} /* unter Frage-Karte (40), Overlay (45) und Sieger (60) */
 .corner-left{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
 .top-right{display:flex;justify-content:flex-end;align-items:flex-start;gap:8px;min-width:0;position:relative}
 #btn-more{display:none}
@@ -219,6 +219,14 @@ body.in-game .board-tools{display:flex}
 .qwho .tn{color:var(--tc)}
 .qbody{display:flex;flex-direction:column;align-items:center;gap:14px}
 .qimg{max-width:100%;max-height:50vh;border-radius:14px;border:2px solid rgba(var(--gold-rgb),.6);box-shadow:0 10px 40px rgba(0,0,0,.6);object-fit:contain;background:#000}
+/* Mit Bild: das Bild gibt nach, damit Text, Lösung und Knöpfe ohne Scrollen passen */
+.qcard.has-img:not(.final-q){overflow:hidden}
+.qcard.has-img > *{flex-shrink:0}
+.qcard.has-img > .qbody{flex:0 1 auto;min-height:0;overflow:auto;padding:4px 14px 14px}
+.qcard.has-img .qtext{flex:none;font-size:clamp(1.2rem,2.6vw,2.3rem)}
+.qcard.has-img .qimg{flex:0 1 auto;min-height:90px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.qcard.final-q .qimg{max-height:32vh}
+.qcard.final-q.has-img > .qbody{min-height:170px}
 .qtext{font-size:clamp(1.4rem,3.4vw,3rem);font-weight:800;text-align:center;line-height:1.25;color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.6)}
 .qanswer{text-align:center;font-size:clamp(1.2rem,2.6vw,2.2rem);font-weight:800;padding:.5em 1em;border-radius:16px;
   background:rgba(var(--gold-rgb),.12);border:2px dashed var(--gold);color:var(--gold2);animation:popAns .5s cubic-bezier(.2,1.6,.4,1)}
@@ -274,7 +282,7 @@ body.in-game .board-tools{display:flex}
 }
 /* ---------- Handy/schmale Fenster: obere Leiste in einer Zeile, Spiel-Knöpfe im ⋯-Menü ---------- */
 @media (max-width:820px){
-  .topbar{grid-template-columns:minmax(0,1fr) auto;row-gap:4px;z-index:30}
+  .topbar{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}
   .logo{grid-column:1/-1;grid-row:2}
   body.in-game .logo{font-size:1.3rem;padding:0}
   .corner-left{flex-wrap:nowrap;gap:6px}
@@ -335,7 +343,8 @@ body.in-game .board-tools{display:flex}
 
 /* ---------- Farb-Kategorie: Frage ---------- */
 .qcolor{width:100%}
-.qcard.color-q .qbody{min-height:0}
+.qcard.color-q > *{flex-shrink:0}
+.qcard.color-q .qtext{font-size:clamp(1.2rem,2.4vw,2rem)}
 .qc-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:20px;align-items:center}
 .qc-stage{display:flex;align-items:center;justify-content:center;min-height:0}
 #cg-canvas{max-width:100%;max-height:58vh;border-radius:16px;border:3px solid var(--gold);box-shadow:0 0 40px rgba(var(--p-bright-rgb),.4),0 16px 50px rgba(0,0,0,.6);background:#000}
@@ -351,13 +360,16 @@ body.in-game .board-tools{display:flex}
 .cg-progress span.now{color:var(--tc);border-color:var(--tc)}
 .cg-progress span.done{color:var(--tc)}
 .cg-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;width:100%;padding-top:24px}
-.cg-card{position:relative;width:clamp(160px,19vw,250px);margin:0;padding:10px;border-radius:16px;background:rgba(var(--ink-rgb),.8);border:2px solid var(--tc,rgba(255,255,255,.2));
+.cg-card{position:relative;width:calc(clamp(160px,19vw,250px) * var(--fit,1));margin:0;padding:10px;border-radius:16px;background:rgba(var(--ink-rgb),.8);border:2px solid var(--tc,rgba(255,255,255,.2));
   display:flex;flex-direction:column;gap:8px;animation:popIn .6s cubic-bezier(.2,1.6,.4,1) both;animation-delay:var(--rd,0s)}
 .cg-card canvas{width:100%;height:auto;border-radius:10px;background:#000}
 .cg-card figcaption{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:600;flex-wrap:wrap}
-.cg-card.original{border:3px solid var(--gold);box-shadow:0 0 40px rgba(var(--gold-rgb),.45);width:clamp(190px,23vw,300px)}
+.cg-card.original{border:3px solid var(--gold);box-shadow:0 0 40px rgba(var(--gold-rgb),.45);width:calc(clamp(190px,23vw,300px) * var(--fit,1))}
 .cg-card.original b{font-family:'Bungee';font-weight:400;color:var(--gold2)}
 .cg-card.win{box-shadow:0 0 0 3px var(--gold),0 0 40px rgba(var(--gold-rgb),.6);transform:scale(1.04)}
+.cg-card figcaption b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cg-cards.shown{padding-top:6px}
+.cg-cards.shown .cg-card{width:calc(clamp(180px,23vw,340px) * var(--fit,1))}
 .cg-crown{position:absolute;top:-26px;left:0;right:0;text-align:center;font-size:2.2rem;animation:crown 2s ease-in-out infinite}
 .cg-chip{width:22px;height:22px;border-radius:50%;border:2px solid #fff;display:inline-block}
 .cg-acc{font-family:'Bungee';color:var(--gold2);font-size:1.2rem}
@@ -496,6 +508,14 @@ body{height:100vh;height:100dvh}
   .qc-main{gap:12px}
   .qc-panel{gap:8px}
   .qactions .btn{min-width:0;flex:1 1 140px;min-height:48px}
+}
+
+/* Laptop mit niedrigem Bildschirm: Bild, Farbrätsel und Finale ohne Scrollen */
+@media (min-width:901px) and (max-height:820px){
+  .qcard:is(.color-q,.final-q,.has-img){padding:16px 26px;gap:8px}
+  .color-q .cg-swatch{height:46px}
+  .color-q .qc-panel{gap:7px}
+  .color-q #cg-canvas{max-height:50vh}
 }
 
 /* ---------- Hauptmenü ---------- */

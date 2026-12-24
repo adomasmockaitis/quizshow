@@ -25,7 +25,7 @@ GUIDE.de = [
     <ul>
       <li>Jedes Team stellt mit den Reglern <b>Farbton</b>, <b>Sättigung</b> und <b>Helligkeit</b> die Farbe ein, die es für richtig hält, und klickt <b>Farbe festlegen</b>.</li>
       <li>Ohne Handy sind die Teams nacheinander am Fernseher dran. Mit Handy stellt jedes Team gleichzeitig und geheim auf dem eigenen Handy ein.</li>
-      <li>Am Ende werden alle Versuche neben dem Original gezeigt. Das Team, das am nächsten dran ist, bekommt die Punkte.</li>
+      <li>Sind alle fertig, zeigt der Fernseher zuerst nur die Farben der Teams. Erst <b>Lösung zeigen</b> deckt das Original auf. Das Team, das am nächsten dran ist, bekommt die Punkte.</li>
     </ul>`],
   ['📱', 'Handys: Leiter und Teams', `
     <ul>
@@ -51,7 +51,7 @@ GUIDE.de = [
     <ul>
       <li><b>◀ ▶</b> verschieben eine Kategorie, <b>✕</b> löscht sie. <b>↑ ↓</b> tauschen eine Frage mit der darüber oder darunter (die Punkte bleiben stehen), <b>Leeren</b> löscht nur den Inhalt.</li>
       <li><b>✏️ Fragen bearbeiten</b> öffnet den Editor. Oben stellst du die Anzahl der Kategorien und der Fragen pro Kategorie ein.</li>
-      <li>Jede Frage hat Punkte, Fragetext, Lösung und optional ein <b>Bild</b> (hochladen oder Link einfügen). Bei Bildfragen darf der Text auch leer bleiben.</li>
+      <li>Jede Frage hat Punkte, Fragetext, Lösung und optional ein <b>Bild</b> (hochladen oder Link einfügen). Bei Bildfragen darf der Text auch leer bleiben. Mit <b>Lösungsbild</b> erscheint bei der Lösung ein eigenes Bild.</li>
       <li><b>🎨 Farb-Kategorie:</b> Macht aus einer Kategorie ein Farbrätsel. Bild hochladen und dann im Bild auf die Farbe tippen, die erraten werden soll. Mit <b>Toleranz</b> stellst du ein, wie viel vom Bild grau wird.</li>
       <li><b>🏆 Finalfrage:</b> Ganz unten im Editor, wird nur gespielt, wenn die Finalrunde eingeschaltet ist.</li>
       <li><b>Punkte 100/200/300…</b> setzt die Punkte automatisch nach der Reihenfolge.</li>
@@ -100,7 +100,7 @@ GUIDE.en = [
     <ul>
       <li>Each team uses the <b>Hue</b>, <b>Saturation</b>, and <b>Lightness</b> sliders to dial in the color they think is right and clicks <b>✔ Lock in color</b>.</li>
       <li>Without phones, teams take turns at the TV. With phones, each team adjusts the color at the same time in secret on their own phone.</li>
-      <li>At the end, all guesses are shown next to the original. The team that gets closest wins the points.</li>
+      <li>When everyone is done, the TV first shows only the teams' colors. <b>Show the answer</b> then reveals the original. The team that gets closest wins the points.</li>
     </ul>`],
   ['📱', 'Phones: host and teams', `
     <ul>
@@ -126,7 +126,7 @@ GUIDE.en = [
     <ul>
       <li><b>◀ ▶</b> move a category, <b>✕</b> deletes it. <b>↑ ↓</b> swap a question with the one above or below (the points stay put), <b>Clear</b> only empties its content.</li>
       <li><b>✏️ Edit questions</b> opens the editor. At the top, you set the number of categories and questions per category.</li>
-      <li>Each question has points, question text, an answer, and optionally an <b>image</b> (upload or paste a link). For picture questions, the text can be left blank.</li>
+      <li>Each question has points, question text, an answer, and optionally an <b>image</b> (upload or paste a link). For picture questions, the text can be left blank. An <b>answer image</b> appears together with the answer.</li>
       <li><b>🎨 Color category:</b> Turns a category into a color puzzle. Upload an image and then tap the color in the image that players should guess. With <b>Tolerance</b>, you adjust how much of the image turns gray.</li>
       <li><b>🏆 Final question:</b> At the very bottom of the editor; only played if the final round is turned on.</li>
       <li><b>Points 100/200/300…</b> sets the points automatically in order.</li>
@@ -175,7 +175,7 @@ GUIDE.lt = [
     <ul>
       <li>Kiekviena komanda slankikliais <b>Atspalvis</b>, <b>Sodrumas</b> ir <b>Šviesumas</b> nustato spalvą, kurią laiko teisinga, ir paspaudžia <b>✔ Užfiksuoti spalvą</b>.</li>
       <li>Be telefonų komandos prie televizoriaus eina paeiliui. Su telefonais kiekviena komanda spalvą nustato tuo pačiu metu ir slapta savo telefone.</li>
-      <li>Pabaigoje visi bandymai parodomi šalia originalo. Komanda, kuri buvo arčiausiai, gauna taškus.</li>
+      <li>Kai visi baigia, televizorius pirmiausia rodo tik komandų spalvas. Tik paspaudus <b>Rodyti atsakymą</b> parodomas originalas. Komanda, kuri buvo arčiausiai, gauna taškus.</li>
     </ul>`],
   ['📱', 'Telefonai: vedėjas ir komandos', `
     <ul>
@@ -201,7 +201,7 @@ GUIDE.lt = [
     <ul>
       <li><b>◀ ▶</b> perkelia kategoriją, <b>✕</b> ją ištrina. <b>↑ ↓</b> sukeičia klausimą su esančiu aukščiau ar žemiau (taškai lieka vietoje), <b>Išvalyti</b> ištrina tik turinį.</li>
       <li><b>✏️ Redaguoti klausimus</b> atidaro redaktorių. Viršuje nustatai kategorijų ir klausimų skaičių kiekvienoje kategorijoje.</li>
-      <li>Kiekvienas klausimas turi taškus, klausimo tekstą, atsakymą ir nebūtinai <b>paveikslėlį</b> (įkelti arba įklijuoti nuorodą). Klausimuose su paveikslėliu tekstą galima palikti tuščią.</li>
+      <li>Kiekvienas klausimas turi taškus, klausimo tekstą, atsakymą ir nebūtinai <b>paveikslėlį</b> (įkelti arba įklijuoti nuorodą). Klausimuose su paveikslėliu tekstą galima palikti tuščią. <b>Atsakymo paveikslėlis</b> parodomas kartu su atsakymu.</li>
       <li><b>🎨 Spalvų kategorija:</b> paverčia kategoriją spalvų galvosūkiu. Įkelk paveikslėlį ir jame bakstelėk spalvą, kurią reikės atspėti. Su <b>Tolerancija</b> nustatai, kiek paveikslėlio taps pilka.</li>
       <li><b>🏆 Finalinis klausimas:</b> pačioje redaktoriaus apačioje, žaidžiamas tik tada, kai įjungtas finalinis raundas.</li>
       <li><b>Taškai 100/200/300…</b> automatiškai sudėlioja taškus iš eilės.</li>

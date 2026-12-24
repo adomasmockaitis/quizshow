@@ -138,6 +138,7 @@ function renderTeam(team) {
   if (st.screen === 'winner') return ['win' + st.winners, msg('🏆', t('h.gameOver'), (st.winners || []).map(i => t('h.winner', { team: teamName(i) })).join('<br>'))];
   if (F) {
     if (F.phase === 'wager') {
+      if (F.wagered.includes(team)) delete pending.wager;
       const done = F.wagered.includes(team) || pending.wager;
       return ['fw' + done, done ? msg('✔', t('h.wagerSent')) : `
         <div class="ph-big-title">${t('h.final')}</div>
@@ -149,6 +150,7 @@ function renderTeam(team) {
         <button class="btn gold big" id="ws">${t('h.wagerSend')}</button>`];
     }
     if (F.phase === 'question') {
+      if (F.answered.includes(team)) delete pending.answer;
       const done = F.answered.includes(team) || pending.answer;
       return ['fq' + done, `<div class="ph-q">${esc(F.text)}</div>` + (done ? msg('✔', t('h.answerSent')) : `
         <input class="ph-text" id="at" maxlength="80" placeholder="${esc(t('h.answerPh'))}" enterkeyhint="send">
@@ -158,6 +160,7 @@ function renderTeam(team) {
   }
   if (q && q.type === 'color') {
     if (q.phase === 'color') {
+      if (q.guessed.includes(team)) delete pending.color;   // angekommen (nach „Rückgängig“ darf neu getippt werden)
       const done = q.guessed.includes(team) || q.skipped.includes(team) || pending.color;
       return ['c' + done + q.cat + q.pts, done ? msg('🎨', t('h.colorSent')) : `
         <div class="ph-q">${esc(q.text)}</div>
@@ -168,7 +171,7 @@ function renderTeam(team) {
         <label class="cg-slider">${t('cg.light')}<input type="range" id="ph-l" min="0" max="100"></label>
         <button class="btn gold big" id="cs">${t('h.colorSend')}</button>`];
     }
-    return ['cd', msg('📺', t('h.lookTv'))];
+    return ['xd' + q.phase, msg('📺', t('h.lookTv'), q.phase === 'shown' ? t('h.colorShown') : '')];
   }
   const qText = q => q.text ? esc(q.text) : q.img ? t('h.lookImg') : '';
   if (q) {
@@ -203,7 +206,7 @@ function renderLead() {
     <div class="ph-big-title">${t('l.home')}</div>
     <div class="ld-stack">
       ${L.resume ? `<button class="btn gold big" data-cmd="resume">${t('setup.resume')}</button>` : ''}
-      <button class="btn ${L.resume ? 'ghost' : 'gold'} big" data-cmd="lobby" ${L.resume ? 'data-ask="l.newAsk"' : ''}>${t('l.newRound')}</button>
+      <button class="btn ${L.resume ? 'ghost' : 'gold'} big" data-cmd="lobby" ${L.running ? 'data-ask="l.newAsk"' : ''}>${t('l.newRound')}</button>
     </div>`);
   if (st.screen === 'lobby') {
     const R = L.rules || {};
@@ -262,6 +265,7 @@ function leadBoard() {
     </div>
     <button class="btn link ph-back" data-cmd="home">${t('l.pause')}</button>`;
 }
+const ansBox = Q => `<div class="ld-ans"><small>${t('q.solution')}</small>${esc(Q.a || (Q.aimg ? '' : '–'))}${Q.aimg ? `<i>${t('l.ansImg')}</i>` : ''}</div>`;
 function leadQ() {
   const q = st.q, Q = L.q || {};
   const head = `<div class="ld-head"><span>${esc(q.cat)}</span><b class="${q.joker ? 'joker' : ''}">${q.joker ? '🃏 ' : ''}${num(q.pts)}</b></div>`;
@@ -276,9 +280,10 @@ function leadQ() {
         <button class="btn gold big" data-cmd="colorDone" ${left ? 'data-ask="l.resolveAsk"' : ''}>${t('l.resolve')}</button>
         ${Q.canCancel ? `<button class="btn link ph-back" data-qa="cancel">${t('q.cancel')}</button>` : ''}`;
     }
+    if (q.phase === 'shown') return head + `<div class="ld-msg">${t('l.colorShown')}</div><button class="btn gold big" data-qa="reveal">${t('cg.reveal')}</button>` + undoBtn();
     return head + `<div class="ld-msg">${esc(Q.msg || '')}</div><button class="btn gold big" data-qa="next">${t('q.next')}</button>` + undoBtn();
   }
-  const ans = `<div class="ld-ans"><small>${t('q.solution')}</small>${esc(Q.a || '–')}</div>`;
+  const ans = ansBox(Q);
   const tm = Q.timer ? `<div class="ld-timer">${Q.timer.up ? `<span>${t('q.timeUp')}</span>` : `<button class="btn ghost sm" data-timer="${Q.timer.paused ? 'resume' : 'pause'}">${Q.timer.paused ? t('l.tResume') : t('l.tPause')}</button>`}<button class="btn ghost sm" data-timer="restart">${t('l.tRestart')}</button></div>` : '';
   if (q.phase === 'answer') return head + text + ans + `
     <div class="ld-who">${q.attempted.length ? t('l.steals', { team: teamName(q.answering) }) : t('l.answers', { team: teamName(q.answering) })}</div>
@@ -304,11 +309,11 @@ function leadFinal() {
       <div class="ld-list">${all.map(i => `<div style="--tc:${col(st.teams[i].color)}">${has(X.wagers, i) ? '✔ ' + num(X.wagers[i]) : '📱 …'} · ${teamName(i)}</div>`).join('')}</div>
       <button class="btn gold big" data-f="showq" ${missing ? 'data-ask="l.showQAsk"' : ''}>${t('f.showQ')}</button>${undoBtn()}`;
   }
-  if (F.phase === 'question') return head + `<div class="ph-q">${esc(X.q)}</div><div class="ld-ans"><small>${t('q.solution')}</small>${esc(X.a || '–')}</div>
+  if (F.phase === 'question') return head + `<div class="ph-q">${esc(X.q)}</div>${ansBox(X)}
       <div class="ld-list">${all.map(i => `<div style="--tc:${col(st.teams[i].color)}">${has(X.answers, i) ? '✔ „' + esc(X.answers[i]) + '“' : '✍ …'} · ${teamName(i)}</div>`).join('')}</div>
       <button class="btn gold big" data-f="reveal">${t('f.reveal')}</button>${undoBtn()}`;
   const done = all.every(i => has(X.results, i));
-  return head + `<div class="ld-ans"><small>${t('q.solution')}</small>${esc(X.a || '–')}</div>
+  return head + `${ansBox(X)}
     <div class="ld-judge">${all.map(i => `<div class="ld-j" style="--tc:${col(st.teams[i].color)}">
       <b>${teamName(i)}</b><span>${has(X.answers, i) ? '„' + esc(X.answers[i]) + '“' : '—'} · ${t('f.wager', { n: num(X.wagers?.[i]) })}</span>
       ${has(X.results, i) ? `<em>${X.results[i] ? '✔ +' : '✘ −'}${num(X.wagers?.[i])}</em>` : `<div><button class="btn green sm" data-f="right" data-team="${i}">✔</button><button class="btn red sm" data-f="wrong" data-team="${i}">✘</button></div>`}
